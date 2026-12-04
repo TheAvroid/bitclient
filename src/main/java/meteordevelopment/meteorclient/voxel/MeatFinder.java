@@ -13,6 +13,8 @@ import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import meteordevelopment.meteorclient.utils.player.FindItemResult;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
+import meteordevelopment.meteorclient.utils.player.Rotations;
+import meteordevelopment.meteorclient.utils.entity.Target;
 import meteordevelopment.meteorclient.utils.player.SwingMode;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.tags.ItemTags;
@@ -56,6 +58,8 @@ public final class MeatFinder {
     private static boolean exploring;
     private static int kills;
     private static Set<Integer> skipped;   // (entities it could not reach this hunt)
+    private static boolean hitQueued;       // (a hit waiting for its rotation to reach the server)
+    private static int queuedAt;
     private static int foodBefore;          // (food in the bag as the animal fell: the pickup is told after)
 
     private static Set<EntityType<?>> LAND() {
@@ -119,6 +123,7 @@ public final class MeatFinder {
     // ---------------------------------------------------------------------------------------------------------------
 
     private static void look() {
+        hitQueued = false;
         state = LOOKING;
         ticks = 0;
         target = null;
@@ -170,9 +175,21 @@ public final class MeatFinder {
             if (baritone().getPathingBehavior().isPathing()) cancelBaritone();
             face(target);
             weapon();
-            if (mc.player.getAttackStrengthScale(0.5f) >= 0.95f) {
-                mc.gameMode.attack(mc.player, target);
-                SwingMode.of(true).attackSwing(InteractionHand.MAIN_HAND);
+            // HITS THAT COUNT ON A SERVER (user 2026-12-03, on anarchy.ac: the sword wasn't hurting the animal): turning only
+            // on our side and hitting in the same tick sent the hit before the server knew where you looked -- anti-cheat
+            // drops those. As Meteor's KillAura: the rotation goes to the server first (Rotations), the hit runs after it;
+            // and only at a full swing (KillAura's rule), so each hit does full damage.
+            if (hitQueued && ticks - queuedAt > 10) hitQueued = false; // (never ran: queue it again)
+            if (!hitQueued && mc.player.getAttackStrengthScale(0.5f) >= 1f) {
+                hitQueued = true;
+                queuedAt = ticks;
+                final Entity t = target;
+                Rotations.rotate(Rotations.getYaw(t), Rotations.getPitch(t, Target.Body), 10, () -> {
+                    hitQueued = false;
+                    if (state != HUNTING || t != target || !t.isAlive() || mc.player == null) return;
+                    mc.gameMode.attack(mc.player, t);
+                    SwingMode.of(true).attackSwing(InteractionHand.MAIN_HAND);
+                });
             }
         } else if (ticks % 20 == 1 || !baritone().getPathingBehavior().isPathing()) {
             if (ticks % 20 == 1) { // (another one much closer now? take that one)
