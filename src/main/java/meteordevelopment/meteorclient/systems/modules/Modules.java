@@ -428,7 +428,6 @@ public class Modules extends System<Modules> {
         add(new CrystalAura());
         add(new Hitboxes());
         add(new HoleFiller());
-        add(new KillAura());
         add(new Offhand());
         add(new Quiver());
         add(new SelfAnvil());
@@ -440,7 +439,6 @@ public class Modules extends System<Modules> {
     private void initPlayer() {
         add(new AirPlace());
         add(new AntiAFK());
-        add(new AntiHunger());
         add(new AutoEat());
         add(new AutoClicker());
         add(new AutoFish());

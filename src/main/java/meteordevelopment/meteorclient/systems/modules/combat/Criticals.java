@@ -35,14 +35,6 @@ public class Criticals extends Module {
         .build()
     );
 
-    private final Setting<Boolean> ka = sgGeneral.add(new BoolSetting.Builder()
-        .name("only-killaura")
-        .description("Only performs crits when using killaura.")
-        .defaultValue(false)
-        .visible(() -> mode.get() != Mode.None)
-        .build()
-    );
-
     private final Setting<Boolean> mace = sgMace.add(new BoolSetting.Builder()
         .name("smash-attack")
         .description("Will always perform smash attacks when using a mace.")
@@ -95,7 +87,7 @@ public class Criticals extends Module {
 
                 Entity entity = mc.level.getEntity(entityId);
 
-                if (!(entity instanceof LivingEntity) || (entity != Modules.get().get(KillAura.class).getTarget() && ka.get()))
+                if (!(entity instanceof LivingEntity))
                     return;
 
                 switch (mode.get()) {

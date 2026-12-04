@@ -10,17 +10,11 @@ import baritone.api.IBaritone;
 import baritone.api.pathing.goals.GoalBlock;
 import baritone.api.pathing.goals.GoalNear;
 import meteordevelopment.meteorclient.MeteorClient;
-import meteordevelopment.meteorclient.events.world.TickEvent;
-import meteordevelopment.orbit.EventHandler;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import meteordevelopment.meteorclient.utils.player.FindItemResult;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
-import meteordevelopment.meteorclient.utils.player.Rotations;
-import meteordevelopment.meteorclient.utils.entity.Target;
-import meteordevelopment.meteorclient.utils.player.SwingMode;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.tags.ItemTags;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -42,8 +36,8 @@ import static meteordevelopment.meteorclient.MeteorClient.mc;
  * <li>LOOK: the nearest grown animal whose drops are food -- cow, mooshroom, pig, chicken, sheep, rabbit, hoglin; cod,
  *     salmon, tropical fish counted twice as far (land first) -- among the loaded entities. None: Baritone explores outward
  *     until one shows up (3 minutes, then it gives up).</li>
- * <li>HUNT: Baritone walks to it (re-aimed each second as it wanders); in reach, you face it and hit it whenever the attack
- *     has recharged, with the best weapon in the hotbar (a sword, else an axe).</li>
+ * <li>HUNT: Baritone walks to it (re-aimed each second as it wanders); in reach, it keeps you facing it with the best weapon
+ *     in the hotbar (a sword, else an axe) in hand -- the hit is YOUR click (the bot never attacks).</li>
  * <li>COLLECT: once it dies, every food item lying within 6 blocks of where it fell is walked over (picked up), up to 10 s.</li>
  * <li>Then back to 1 -- the next animal -- until /stop.</li>
  * </ol>
@@ -60,12 +54,7 @@ public final class MeatFinder {
     private static boolean exploring;
     private static int kills;
     private static Set<Integer> skipped;   // (entities it could not reach this hunt)
-    private static boolean hitQueued;       // (a hit waiting for its rotation to reach the server)
-    private static int queuedAt;
-    private static int facedTicks;          // (ticks in a row you have faced it: from 2 on, the server has that aim)
-    private static boolean subscribed;
-    private static int hitAt = -1000;       // (diagnosis: the tick a hit went out, to read the animal 6 ticks later)
-    private static float hpAtHit;
+    private static int facedTicks;          // (ticks in a row it has been in reach: the "hit it" line is said on the first)
     private static int foodBefore;          // (food in the bag as the animal fell: the pickup is told after)
     private static EntityType<?> only;      // /kill <mob>: hunt just this kind, any age, and stop once one is dead (null = /find meat)
 
@@ -78,10 +67,6 @@ public final class MeatFinder {
         if (mc.player == null || mc.level == null) return;
         stop(null);
         CraftBot.stop(null);
-        if (!subscribed) {
-            subscribed = true;
-            MeteorClient.EVENT_BUS.subscribe(MeatFinder.class);
-        }
         only = type;
         kills = 0;
         skipped = new HashSet<>();
@@ -106,10 +91,6 @@ public final class MeatFinder {
         stop(null);
         CraftBot.stop(null);
         only = null;
-        if (!subscribed) { // (the hit goes out in the tick's PRE -- see onPreTick)
-            subscribed = true;
-            MeteorClient.EVENT_BUS.subscribe(MeatFinder.class);
-        }
         kills = 0;
         skipped = new HashSet<>();
         say("Hunting for meat -- /stop to end.");
@@ -153,30 +134,10 @@ public final class MeatFinder {
         }
     }
 
-    /**
-     * THE HIT, AS A CLICK IS (user 2026-12-03, anarchy.ac: "find meat still doesnt work, the animals are not taking damage";
-     * the log: every hit sent, health never moved): a hit sent AFTER the tick's movement packet -- Meteor's Rotations
-     * callback, and before that our own tick (Post) -- is a "post" packet to anti-cheat (Grim) and is thrown away. A
-     * player's click goes out BEFORE it, aimed by the rotation the server already has. So: face it each tick (Post), and
-     * once you have faced it 2 ticks running (that aim has reached the server) hit it here, in the tick's PRE.
-     */
-    @EventHandler
-    private static void onPreTick(TickEvent.Pre event) {
-        if (state != HUNTING || mc.player == null || mc.gameMode == null || target == null || !target.isAlive() || target.isRemoved()) return;
-        if (facedTicks < 2 || mc.player.distanceTo(target) > mc.player.entityInteractionRange() - 0.2) return;
-        if (mc.player.getAttackStrengthScale(0.5f) < 1f) return;
-        MeteorClient.LOG.info("BitClient find: HIT {} at dist {} (pre-tick, faced {} ticks)", name(target), String.format("%.2f", mc.player.distanceTo(target)), facedTicks);
-        if (target instanceof LivingEntity le) hpAtHit = le.getHealth();
-        hitAt = ticks;
-        mc.gameMode.attack(mc.player, target);
-        SwingMode.of(true).attackSwing(InteractionHand.MAIN_HAND);
-    }
-
     // ---------------------------------------------------------------------------------------------------------------
 
     private static void look() {
         facedTicks = 0;
-        hitQueued = false;
         state = LOOKING;
         ticks = 0;
         target = null;
@@ -231,19 +192,13 @@ public final class MeatFinder {
             return;
         }
         double reach = mc.player.entityInteractionRange() - 0.2;
-        // DIAGNOSIS (user 2026-12-03: "find meat still doesnt work, the animals are not taking damage" on anarchy.ac): each
-        // second the distance / swing / queue / path state, and 6 ticks after each hit whether it hurt -- in latest.log
-        if (target instanceof LivingEntity tle) {
-            if (ticks % 20 == 0) MeteorClient.LOG.info("BitClient find: {} dist {} reach {} swing {} queued {} pathing {} hp {}", name(target),
-                String.format("%.2f", mc.player.distanceTo(target)), String.format("%.2f", reach), String.format("%.2f", mc.player.getAttackStrengthScale(0.5f)),
-                hitQueued, baritone().getPathingBehavior().isPathing(), tle.getHealth());
-            if (ticks == hitAt + 6) MeteorClient.LOG.info("BitClient find: 6 ticks after the hit -- hp {} -> {}, hurtTime {}", hpAtHit, tle.getHealth(), tle.hurtTime);
-        }
         if (mc.player.distanceTo(target) <= reach) {
+            // (user 2026-12-03: "remove killaura from the modules and from the commands") -- no hits from the bot: it brings
+            // you here and keeps you facing it; the hit is your own click.
             if (baritone().getPathingBehavior().isPathing() || baritone().getCustomGoalProcess().isActive()) cancelBaritone(); // (Baritone lets go of the view too)
             face(target);
             weapon();
-            facedTicks++; // (the hit itself goes out in onPreTick, before the next movement packet)
+            if (facedTicks++ == 0) say("The " + name(target) + " is in reach -- hit it.");
         } else {
             facedTicks = 0;
             if (ticks % 20 == 1 || !baritone().getPathingBehavior().isPathing()) {
