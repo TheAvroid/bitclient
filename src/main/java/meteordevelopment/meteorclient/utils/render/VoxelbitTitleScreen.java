@@ -636,11 +636,45 @@ public final class VoxelbitTitleScreen {
             // FOR ANARCHY text. modern text caps"): Jost capitals with voxelbit's tracking (Font), white a little soft,
             // centred where the LED bar was -- midway between the mark's foot and the first pill
             String tagline = "DESIGNED FOR REDSTONE"; // (was "DESIGNED FOR ANARCHY" -- user 2026-12-03: "instead of anarchy, say designed for redstone")
-            text.begin(graphics, (TAGLINE_PX * gs) / unitH);
-            double tw = text.getWidth(tagline);
-            tmp.set(WHITE);
-            tmp.a = (int) (255 * 0.88 * fade);
-            text.render(tagline, sw / 2 - tw / 2, taglineMidY - text.getHeight() / 2, tmp, true);
+            // THE GLOW SWEEP, as on voxelbit.net (user 2026-12-03: "make sure to put that led effect inside of the bitclient
+            // as well"): one white glow runs along the letters and back without stopping, 0.11 s a letter; each letter lit
+            // by how near the glow is (1.4 letters wide, smoothstepped): a soft white radial glow under it (a feathered
+            // disc, clear at its rim) and the letter itself brightened. (Offset copies of the letter were tried: ghosting.)
+            double scale = (TAGLINE_PX * gs) / unitH;
+            text.begin(graphics, scale, true, false); // (measure only)
+            double tw = text.getWidth(tagline), em = text.getHeight();
+            int letters = 0;
+            for (int i = 0; i < tagline.length(); i++) if (tagline.charAt(i) != ' ') letters++;
+            double[] lx = new double[tagline.length()], lw = new double[tagline.length()], lg = new double[tagline.length()];
+            double x0 = sw / 2 - tw / 2, y0 = taglineMidY - em / 2;
+            double u = (System.nanoTime() / 1e9 / 0.11) % (2.0 * (letters - 1));
+            double head = u <= letters - 1 ? u : 2.0 * (letters - 1) - u;
+            for (int i = 0, k = 0; i < tagline.length(); i++) {
+                if (tagline.charAt(i) == ' ') continue;
+                lw[i] = text.getWidth(String.valueOf(tagline.charAt(i)));
+                lx[i] = x0 + text.getWidth(tagline.substring(0, i + 1)) - lw[i]; // (the font tracks between letters only)
+                double g = Math.max(0, 1 - Math.abs(k++ - head) / 1.4);
+                lg[i] = g * g * (3 - 2 * g);
+            }
+            text.end();
+            RENDERER.begin(graphics);
+            VoxelbitGlass.Sink glowSink = VoxelbitGlass.sink(RENDERER);
+            for (int i = 0; i < tagline.length(); i++) {
+                if (lg[i] <= 0.01) continue;
+                final double cx = lx[i] + lw[i] / 2, cy = taglineMidY, rad = em * 1.15, peak = 0.50 * lg[i] * fade;
+                VoxelbitGlass.disc(glowSink, cx, cy, rad, em * 0.3, (px, py) -> {
+                    double t = Math.min(1, Math.hypot(px - cx, py - cy) / rad), a = peak * (1 - t) * (1 - t);
+                    return (double) (((long) Math.round(255 * a) << 24) | 0xFFFFFFL);
+                });
+            }
+            RENDERER.end();
+            text.begin(graphics, scale);
+            for (int i = 0; i < tagline.length(); i++) {
+                if (tagline.charAt(i) == ' ') continue;
+                tmp.set(WHITE);
+                tmp.a = (int) (255 * (0.88 + 0.12 * lg[i]) * fade);
+                text.render(String.valueOf(tagline.charAt(i)), lx[i], y0, tmp, true);
+            }
             text.end();
         }
 
