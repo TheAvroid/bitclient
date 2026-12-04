@@ -380,6 +380,12 @@ public final class MobGuard implements IBaritoneProcess {
     public void onLostControl() {
         // (/stop -- cancelEverything -- or the guard let go itself)
         letGo();
+        // /STOP STOPS THE GUARD TOO (user 2026-12-04: "when I press /stop, I want you to stop everything, the bot keeps fleeing
+        // even when I say /stop"): the after-the-walk watch (armed(): 60 s after a job ends, until you touch the controls)
+        // counted /stop as a job ending, so the next tick it ran again. Now it is your game at once -- the guard is back
+        // with the next job. (Baritone only calls this on cancelEverything: the guard has the top priority.)
+        touched = true;
+        lastBusy = -1_000_000;
     }
 
     @Override
