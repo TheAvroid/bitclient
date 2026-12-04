@@ -21,8 +21,12 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.zombie.ZombifiedPiglin;
+import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 
 import static meteordevelopment.meteorclient.MeteorClient.mc;
@@ -39,8 +43,11 @@ import static meteordevelopment.meteorclient.MeteorClient.mc;
  *     (the /forward goal, the explore, the mine) is paused, not cancelled.</li>
  * <li>RESUME: none within 20 for 2 s -> it lets go and the paused job carries on where it was going (/forward 1000 still
  *     ends 1000 blocks from where you typed it).</li>
- * <li>Only a mob COMING AT YOU sets it off (or one within 4 blocks, a creeper 6): a piglin wandering about or a mob standing
- *     on your road is left to route avoidance -- else the walk ran back and forth for ever (the nether, 2026-12-04).</li>
+ * <li>Only a mob COMING AT YOU sets it off -- it closed 1.5 blocks on you over the last second (one step was not enough: a
+ *     wandering piglin stepped your way now and then) -- or one touching you (2.5 blocks, a creeper 6). A mob wandering
+ *     about or standing on your road is left to route avoidance (the nether, 2026-12-04: "the bot keeps going back and
+ *     forth, essentially being stuck"). Piglins never count while you wear a piece of gold armour.</li>
+ * <li>LOOP BREAKER: a third run inside 45 s -> "can't get around them" and the walk carries on for 30 s unguarded.</li>
  * <li>30 s running and still not clear -> it gives up for 15 s and lets the job carry on (a mob as fast as you).</li>
  * <li>AFTER THE WALK: it keeps watching for 60 s after a Baritone job ends (you arrive at the end of a /forward 1000, AFK),
  *     until you touch a movement key, jump, attack or use -- then it is your game again.</li>
@@ -54,6 +61,11 @@ public final class MobGuard implements IBaritoneProcess {
 
     public static final double DANGER = 10, DANGER_CREEPER = 14, SAFE = 20, RUN_TO = 40;
     private static final int CLEAR_TICKS = 40, GIVE_UP_TICKS = 20 * 30, COOLDOWN_TICKS = 20 * 15;
+    private static final double CLOSING = 1.5;          // blocks a mob must have closed on you over the last ~second
+    private static final int SAMPLE_EVERY = 5, SAMPLES = 5; // (positions every 5 ticks, 5 kept: ~1 s back)
+    private static final int LOOP_RUNS = 3, LOOP_WINDOW = 20 * 45, LOOP_PAUSE = 20 * 30;
+    private static final Map<Integer, ArrayDeque<Vec3>> seen = new HashMap<>(); // mob id -> its recent positions, oldest first
+    private static final ArrayDeque<Integer> runs = new ArrayDeque<>();          // ages the last runs started
 
     private static boolean fleeing;
     private static Goal runGoal;
@@ -74,6 +86,7 @@ public final class MobGuard implements IBaritoneProcess {
             return;
         }
         if (cooldown > 0) cooldown--;
+        if (age % SAMPLE_EVERY == 0) sample();
         if (!enabled()) {
             if (fleeing) letGo();
             return;
@@ -82,7 +95,16 @@ public final class MobGuard implements IBaritoneProcess {
             if (!fleeing) {
                 if (cooldown > 0 || !armed()) return;
                 List<Entity> near = threats(false);
-                if (!near.isEmpty()) start(near);
+                if (near.isEmpty()) return;
+                while (!runs.isEmpty() && age - runs.peekFirst() > LOOP_WINDOW) runs.pollFirst();
+                if (runs.size() + 1 >= LOOP_RUNS) { // (third run in 45 s: running isn't getting you past -- let the walk through)
+                    say("Can't get around them here -- carrying on for 30 s.");
+                    runs.clear();
+                    cooldown = LOOP_PAUSE;
+                    return;
+                }
+                runs.addLast(age);
+                start(near);
                 return;
             }
             ticks++;
@@ -173,10 +195,10 @@ public final class MobGuard implements IBaritoneProcess {
     }
 
     /**
-     * Hostiles to run from, nearest first. Only a mob COMING AT YOU counts (user 2026-12-04, nether: "the bot keeps going back
-     * and forth, essentially being stuck" -- every wandering piglin set it off: run, clear, carry on, run...): it moved toward
-     * you this tick (> 0.04 blocks), within its trigger ({@code all} false) or within SAFE ({@code all} true, staying clear).
-     * One right on top of you (4 blocks, a creeper 6) counts whatever it is doing. The rest are left to route avoidance.
+     * Hostiles to run from, nearest first. Only a mob COMING AT YOU counts: over the last ~second it closed CLOSING blocks
+     * on where you are now (your own walking doesn't count -- both distances are to your position now), within its trigger
+     * ({@code all} false) or within SAFE ({@code all} true, staying clear). One touching you (2.5 blocks, a creeper 6)
+     * counts whatever it is doing. The rest are left to route avoidance.
      */
     public static List<Entity> threats(boolean all) {
         List<Entity> out = new ArrayList<>();
@@ -185,17 +207,32 @@ public final class MobGuard implements IBaritoneProcess {
             if (Math.abs(e.getY() - mc.player.getY()) > 8) continue; // (a cave under you / a ledge far above: not a threat)
             double d = mc.player.distanceTo(e);
             boolean creeper = e.getType() == EntityTypes.CREEPER;
-            if (d <= (creeper ? 6 : 4)) {
+            if (d <= (creeper ? 6 : 2.5)) {
                 out.add(e);
                 continue;
             }
             if (d > (all ? SAFE : danger(e))) continue;
-            double tx = mc.player.getX() - e.getX(), tz = mc.player.getZ() - e.getZ(), len = Math.sqrt(tx * tx + tz * tz);
-            double toward = len < 0.01 ? 0 : ((e.getX() - e.xo) * tx + (e.getZ() - e.zo) * tz) / len; // (its last tick's step, toward you)
-            if (toward > 0.04) out.add(e);
+            ArrayDeque<Vec3> h = seen.get(e.getId());
+            if (h == null || h.size() < SAMPLES) continue; // (not watched for a second yet)
+            Vec3 then = h.peekFirst(), you = mc.player.position();
+            double was = Math.hypot(then.x - you.x, then.z - you.z), now = Math.hypot(e.getX() - you.x, e.getZ() - you.z);
+            if (was - now >= CLOSING) out.add(e);
         }
         out.sort((a, b) -> Double.compare(mc.player.distanceTo(a), mc.player.distanceTo(b)));
         return out;
+    }
+
+    /** Every SAMPLE_EVERY ticks: where each hostile within SAFE + 8 is (the last SAMPLES kept); gone ones forgotten. */
+    private static void sample() {
+        java.util.Set<Integer> here = new java.util.HashSet<>();
+        for (Entity e : mc.level.entitiesForRendering()) {
+            if (!hostile(e) || mc.player.distanceTo(e) > SAFE + 8) continue;
+            here.add(e.getId());
+            ArrayDeque<Vec3> h = seen.computeIfAbsent(e.getId(), k -> new ArrayDeque<>());
+            h.addLast(e.position());
+            while (h.size() > SAMPLES) h.pollFirst();
+        }
+        seen.keySet().retainAll(here);
     }
 
     /** How close this hostile may come before you run. */
@@ -208,6 +245,8 @@ public final class MobGuard implements IBaritoneProcess {
         if (MeatFinder.isQuarry(e)) return false;                        // (what /find meat or /kill is after)
         if (e instanceof Enderman em) return em.isCreepy();              // (only once provoked)
         if (e instanceof ZombifiedPiglin zp) return zp.isAggressive();   // (only once angry)
+        if (e instanceof net.minecraft.world.entity.monster.piglin.Piglin) // (gold armour on: piglins leave you be; brutes never do)
+            return !net.minecraft.world.entity.monster.piglin.PiglinAi.isWearingSafeArmor(mc.player);
         return true;
     }
 

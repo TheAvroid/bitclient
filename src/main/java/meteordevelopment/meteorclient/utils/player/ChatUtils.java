@@ -44,11 +44,10 @@ public class ChatUtils {
             .append(Component.literal("BIT").setStyle(Style.EMPTY.withFont(pixel).withColor(TextColor.fromRgb(0xFFFFFF))))
             .append(Component.literal("client").setStyle(Style.EMPTY.withFont(pixel).withColor(TextColor.fromRgb(0xFFFFFF))));
 
-        PREFIX = Component.empty()
+        PREFIX = Component.empty() // (no [ ] round it, a >> after -- user 2026-12-04: "remove these braces around bitclient" + "after bitclient have these arrows »")
             .setStyle(Style.EMPTY.applyFormats(ChatFormatting.GRAY))
-            .append("[")
             .append(word)
-            .append("] ");
+            .append(" » ");
     }
 
     public static Component getMeteorPrefix() {
