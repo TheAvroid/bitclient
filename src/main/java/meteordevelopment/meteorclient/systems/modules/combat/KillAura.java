@@ -75,6 +75,15 @@ public class KillAura extends Module {
         .build()
     );
 
+    // bitclient (12-03): mobs only, never players -- one target at a time, hit only once the server has already
+    // been sent our facing toward it, in normal reach and in sight, at full swing: like a normal click (as /find meat does).
+    private final Setting<Boolean> lifeOnly = sgGeneral.add(new BoolSetting.Builder()
+        .name("life-only")
+        .description("Only hits animals and mobs, never players; each hit goes out like a normal click.")
+        .defaultValue(false)
+        .build()
+    );
+
     private final Setting<Boolean> autoSwitch = sgGeneral.add(new BoolSetting.Builder()
         .name("auto-switch")
         .description("Switches to an acceptable weapon when attacking the target.")
@@ -264,6 +273,8 @@ public class KillAura extends Module {
     private int switchTimer, hitTimer;
     private boolean wasPathing = false;
     public boolean attacking, swapped;
+    private Entity faced;          // (life-only) the mob we are turning toward, and for how many ticks
+    private int facedTicks;
     public static int previousSlot;
 
     public KillAura() {
@@ -352,14 +363,24 @@ public class KillAura extends Module {
         }
 
         attacking = true;
-        if (rotation.get() == RotationMode.Always)
+        if (lifeOnly.get()) {
+            if (primary != faced) { faced = primary; facedTicks = 0; } else facedTicks++;
+            Rotations.rotate(Rotations.getYaw(primary), Rotations.getPitch(primary, Target.Body));
+        } else if (rotation.get() == RotationMode.Always)
             Rotations.rotate(Rotations.getYaw(primary), Rotations.getPitch(primary, Target.Body));
         if (pauseOnCombat.get() && PathManagers.get().isPathing() && !wasPathing) {
             PathManagers.get().pause();
             wasPathing = true;
         }
 
-        if (delayCheck()) targets.forEach(this::attack);
+        if (lifeOnly.get()) {
+            // This runs before this tick's movement packet: the facing the server knows is the one sent last tick.
+            if (facedTicks >= 2 && mc.player.getAttackStrengthScale(0.5f) >= 1f && delayCheck()) {
+                mc.gameMode.attack(mc.player, primary);
+                SwingMode.Both.attackSwing(InteractionHand.MAIN_HAND);
+                hitTimer = 0;
+            }
+        } else if (delayCheck()) targets.forEach(this::attack);
     }
 
     @EventHandler
@@ -370,6 +391,7 @@ public class KillAura extends Module {
     }
 
     private void stopAttacking() {
+        faced = null;
         if (!attacking) return;
 
         attacking = false;
@@ -409,6 +431,14 @@ public class KillAura extends Module {
         )) return false;
 
         if (!entities.get().contains(entity.getType())) return false;
+        if (lifeOnly.get()) {
+            if (entity instanceof Player) return false;
+            if (!PlayerUtils.canSeeEntity(entity)) return false;
+            var eye = mc.player.getEyePosition();      // eye to the nearest point of its hitbox, inside normal reach
+            double dx = Mth.clamp(eye.x, hitbox.minX, hitbox.maxX) - eye.x, dy = Mth.clamp(eye.y, hitbox.minY, hitbox.maxY) - eye.y, dz = Mth.clamp(eye.z, hitbox.minZ, hitbox.maxZ) - eye.z;
+            double reach = mc.player.entityInteractionRange() - 0.1;
+            if (dx * dx + dy * dy + dz * dz > reach * reach) return false;
+        }
         if (ignoreNamed.get() && entity.hasCustomName()) return false;
         if (!PlayerUtils.canSeeEntity(entity) && !PlayerUtils.isWithin(entity, wallsRange.get())) return false;
         if (ignoreTamed.get()) {
