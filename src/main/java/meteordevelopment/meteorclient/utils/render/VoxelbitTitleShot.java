@@ -41,6 +41,9 @@ public final class VoxelbitTitleShot {
      */
     public static final boolean WORLD = ACTIVE && System.getProperty("bitclient.worldShot") != null;
     private static int worldFrames, worldStep;
+    /** -Dbitclient.worldHold=N: stay N s in the world (survival, after the "closer" setup) so remote-command tests can run. */
+    private static final long HOLD_MS = Long.getLong("bitclient.worldHold", 0L) * 1000L;
+    private static long holdUntil;
 
     private static void server(String command) {
         Minecraft mc = Minecraft.getInstance();
@@ -77,9 +80,9 @@ public final class VoxelbitTitleShot {
             } }
             case 1 -> { if (worldFrames == 100) meteordevelopment.meteorclient.utils.player.ChatUtils.info("titleshot: the chat prefix");   // (shows the [bitclient] prefix in the shots)
                 if (worldFrames > 150) { worldStep++; worldFrames = 0; shot(" animals"); } }
-            case 2 -> { if (worldFrames > 30) { worldStep++; worldFrames = 0; server("tp @s ~ ~ ~-3 0 30");
+            case 2 -> { if (worldFrames > 30) { worldStep++; worldFrames = 0; holdUntil = System.currentTimeMillis() + HOLD_MS; server("tp @s ~ ~ ~-3 0 30");
                 if (mc.getConnection() != null) mc.getConnection().sendCommand("survival"); } }   // (GamemodeShortcuts check)
-            case 3 -> { if (worldFrames > 60) { worldStep++; worldFrames = 0; shot(" closer");
+            case 3 -> { if (worldFrames > 60 && System.currentTimeMillis() >= holdUntil) { worldStep++; worldFrames = 0; shot(" closer");
                 meteordevelopment.meteorclient.MeteorClient.LOG.info("BitClient titleshot: game mode after /survival = {}", mc.gameMode == null ? "?" : mc.gameMode.getPlayerMode());
                 if (mc.getConnection() != null) mc.getConnection().sendCommand("creative");
                 mc.execute(() -> mc.gui.setScreen(new meteordevelopment.meteorclient.voxel.HandItemScreen(meteordevelopment.meteorclient.gui.GuiThemes.get()))); } }
