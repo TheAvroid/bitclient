@@ -106,11 +106,11 @@ public class AutoEat extends Module {
 
     private final Setting<Integer> hungerThreshold = sgThreshold.add(new IntSetting.Builder()
         .name("hunger-threshold")
-        .description("The level of hunger you eat at.")
+        .description("Not used: BitClient eats each food once it fits the hunger bar whole (steak at 12, chicken at 14, cod at 15).")
         .defaultValue(16)
         .range(1, 19)
         .sliderRange(1, 19)
-        .visible(() -> thresholdMode.get() != ThresholdMode.Health)
+        .visible(() -> false) // BitClient: per-food (findSlot / findBestFood) replaced the one number for every food
         .build()
     );
 
@@ -266,7 +266,12 @@ public class AutoEat extends Module {
     public boolean shouldEat() {
         if (mc.player == null) return false;
         boolean healthLow = mc.player.getHealth() <= healthThreshold.get();
-        boolean hungerLow = mc.player.getFoodData().getFoodLevel() <= hungerThreshold.get();
+        // BitClient: PER-FOOD HUNGER (user 2026-12-04: "make it dependent on which food is being eaten ... instead of a blanket
+        // threshold across every food"): no hunger number -- a food is eaten once it FITS, i.e. the hunger bar is missing at
+        // least what it fills (steak 8 -> at 12 or below, chicken 6 -> 14, cod / potato 5 -> 15), so none of it is wasted.
+        // "Hunger low" = some food you carry fits now; which one is eaten is chosen in findBestFood (the best that fits).
+        // Health low still eats anything at once.
+        boolean hungerLow = true; // (the fit test is per food, in findSlot)
         if (!thresholdMode.get().test(healthLow, hungerLow)) return false;
 
         slot = findSlot();
@@ -279,7 +284,10 @@ public class AutoEat extends Module {
      */
     private int findSlot() {
         // prefer offhand
-        if (isEdible(mc.player.getOffhandItem())) return SlotUtils.OFFHAND;
+        // (BitClient per-food: a food may be eaten when the mode's test passes with "hunger low" = IT fits the bar whole)
+        ItemStack off = mc.player.getOffhandItem();
+        if (isEdible(off) && thresholdMode.get().test(mc.player.getHealth() <= healthThreshold.get(),
+            20 - mc.player.getFoodData().getFoodLevel() >= off.get(DataComponents.FOOD).nutrition())) return SlotUtils.OFFHAND;
 
         // if offhand empty, prefer best in hotbar
         int slot = findBestFood(SlotUtils.HOTBAR_START, SlotUtils.HOTBAR_END);
@@ -300,6 +308,9 @@ public class AutoEat extends Module {
         for (int i = start; i <= end; i++) {
             ItemStack stack = mc.player.getInventory().getItem(i);
             if (!isEdible(stack)) continue;
+            // BitClient: per-food -- only what fits the hunger bar whole (or anything, in Any / Health mode, when health is low)
+            if (!thresholdMode.get().test(mc.player.getHealth() <= healthThreshold.get(),
+                20 - mc.player.getFoodData().getFoodLevel() >= stack.get(DataComponents.FOOD).nutrition())) continue;
 
             FoodProperties food = stack.get(DataComponents.FOOD);
 
