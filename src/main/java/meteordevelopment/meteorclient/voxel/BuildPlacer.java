@@ -724,6 +724,12 @@ public final class BuildPlacer {
                     return 1;
                 })));
         registerBaritoneSlash(dispatcher);
+        // /find meat -- see MeatFinder (added to Baritone's /find, if it registered one: the literal wins over its block argument)
+        dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("find")
+            .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("meat").executes(ctx -> {
+                MeatFinder.command("meat");
+                return 1;
+            })));
         // /ground clear -- see groundClear()
         dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("ground")
             .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("clear").executes(ctx -> {
@@ -762,7 +768,7 @@ public final class BuildPlacer {
                     if (skip.contains(nm) || dispatcher.getRoot().getChild(nm) != null) continue;
                     dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal(nm)
                         .executes(ctx -> {
-                            if (nm.equals("stop") || nm.equals("cancel") || nm.equals("forcecancel")) CraftBot.stop("Stopped.");
+                            if (nm.equals("stop") || nm.equals("cancel") || nm.equals("forcecancel")) { CraftBot.stop("Stopped."); MeatFinder.stop("Stopped."); }
                             baritoneRun(exec, mgr, nm);
                             return 1;
                         })

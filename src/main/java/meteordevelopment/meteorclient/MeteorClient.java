@@ -156,6 +156,7 @@ public class MeteorClient implements ClientModInitializer {
         bitclientRemote();
         if (mc.player != null) meteordevelopment.meteorclient.voxel.BaritoneBits.tick();   // Baritone: safer defaults once, speed for the ETA
         meteordevelopment.meteorclient.voxel.CraftBot.tick();                                // /craft pickaxe -- the bot makes it from scratch
+        meteordevelopment.meteorclient.voxel.MeatFinder.tick();                              // /find meat -- the bot walks you to the nearest food animal
         if (mc.player != null) meteordevelopment.meteorclient.voxel.BuildPlacer.stickTick();   // Litematica tool HUD off; stick put away -> selection cleared
 
         if (mc.gui.screen() == null && mc.gui.overlay() == null && KeyBinds.OPEN_COMMANDS.consumeClick()) {

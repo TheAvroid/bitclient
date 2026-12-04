@@ -661,7 +661,8 @@ public final class VoxelbitTitleScreen {
             VoxelbitGlass.Sink glowSink = VoxelbitGlass.sink(RENDERER);
             for (int i = 0; i < tagline.length(); i++) {
                 if (lg[i] <= 0.01) continue;
-                final double cx = lx[i] + lw[i] / 2, cy = taglineMidY, rad = em * 1.15, peak = 0.50 * lg[i] * fade;
+                // (centred on the CAPITALS -- their middle sits 0.33 of the line above the line's: measured off a capture)
+                final double cx = lx[i] + lw[i] / 2, cy = taglineMidY - em * 0.33, rad = em * 0.9, peak = 0.28 * lg[i] * fade;
                 VoxelbitGlass.disc(glowSink, cx, cy, rad, em * 0.3, (px, py) -> {
                     double t = Math.min(1, Math.hypot(px - cx, py - cy) / rad), a = peak * (1 - t) * (1 - t);
                     return (double) (((long) Math.round(255 * a) << 24) | 0xFFFFFFL);
@@ -669,6 +670,23 @@ public final class VoxelbitTitleScreen {
             }
             RENDERER.end();
             text.begin(graphics, scale);
+            // the LETTER-SHAPED halo, as the website's blurred text-shadow (user 2026-12-03: "make the led on the bitclient
+            // match how the led is on the website. on the discover wonder text"): faint copies of the lit letter close round
+            // it -- 12 ways at 4 small radii, fainter outwards -- so they melt into one glow hugging the letter's outline
+            for (int i = 0; i < tagline.length(); i++) {
+                if (tagline.charAt(i) == ' ' || lg[i] <= 0.01) continue;
+                String ch = String.valueOf(tagline.charAt(i));
+                double[] rr = {0.03, 0.06, 0.10, 0.14}, aa = {0.14, 0.11, 0.07, 0.04};
+                for (int ring = 0; ring < rr.length; ring++) {
+                    tmp.set(WHITE);
+                    tmp.a = (int) Math.round(255 * fade * lg[i] * aa[ring]);
+                    if (tmp.a <= 0) continue;
+                    for (int d = 0; d < 12; d++) {
+                        double ang = d * Math.PI / 6 + ring * Math.PI / 12;
+                        text.render(ch, lx[i] + Math.cos(ang) * rr[ring] * em, y0 + Math.sin(ang) * rr[ring] * em, tmp, false);
+                    }
+                }
+            }
             for (int i = 0; i < tagline.length(); i++) {
                 if (tagline.charAt(i) == ' ') continue;
                 tmp.set(WHITE);
