@@ -195,6 +195,12 @@ public class MeteorClient implements ClientModInitializer {
                 else if (line.startsWith("!pods")) bitclientPods();
                 else if (line.startsWith("!watch-chicks")) bitclientWatchChicks(line);
                 else if (line.startsWith("!pod-chickens-off")) bitclientPodChickensOff(line);
+                // (tests, 2026-12-04: the inventory hold -- open / close your inventory, and log where you are + who drives)
+                else if (line.equals("!inventory")) mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+                else if (line.equals("!close")) mc.gui.setScreen(null);
+                else if (line.equals("!where")) LOG.info("BitClient where: {} {} {} screen={} control={}", Math.round(mc.player.getX() * 10) / 10.0,
+                    Math.round(mc.player.getY() * 10) / 10.0, Math.round(mc.player.getZ() * 10) / 10.0, mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName(),
+                    baritone.api.BaritoneAPI.getProvider().getPrimaryBaritone().getPathingControlManager().mostRecentInControl().map(p -> p.displayName()).orElse("none"));
             } catch (Throwable t) {
                 LOG.warn("BitClient remote command failed: {}", line, t);
             }

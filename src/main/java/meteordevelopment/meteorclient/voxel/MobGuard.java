@@ -338,13 +338,33 @@ public final class MobGuard implements IBaritoneProcess {
 
     // --- IBaritoneProcess -------------------------------------------------------------------------------------------
 
+    /**
+     * Also THE INVENTORY HOLD (user 2026-12-04: "when the bot is running, I cant move things in my inventory"): while your
+     * inventory or a chest/furnace/any container screen is open, a running job stands still -- as you would. The server's
+     * anti-cheat (Grim on anarchy.ac) refuses inventory clicks made while walking or turning (vanilla can't move with a
+     * screen open), so every item snapped back. Close the screen -> the job carries on. Not while gliding on an elytra
+     * (stopping there drops you).
+     */
     @Override
     public boolean isActive() {
-        return fleeing && runGoal != null;
+        if (fleeing && runGoal != null) return true;
+        if (!(mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)) return false;
+        if (mc.player == null || mc.player.isFallFlying()) return false;
+        if (MeatFinder.running()) return true;
+        try {
+            IBaritone b = baritone();
+            return b.getCustomGoalProcess().isActive() || b.getMineProcess().isActive() || b.getExploreProcess().isActive()
+                || b.getFollowProcess().isActive() || b.getGetToBlockProcess().isActive() || b.getBuilderProcess().isActive()
+                || b.getFarmProcess().isActive();
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     @Override
     public PathingCommand onTick(boolean calcFailed, boolean isSafeToCancel) {
+        if (!(fleeing && runGoal != null) || mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)
+            return new PathingCommand(null, PathingCommandType.REQUEST_PAUSE); // (inventory open: stand still)
         boolean now = repath;
         repath = false;
         return new PathingCommand(runGoal, now ? PathingCommandType.FORCE_REVALIDATE_GOAL_AND_PATH : PathingCommandType.SET_GOAL_AND_PATH);
@@ -369,6 +389,7 @@ public final class MobGuard implements IBaritoneProcess {
 
     @Override
     public String displayName0() {
+        if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) return "Waiting -- inventory open";
         return "Getting away from mobs";
     }
 }

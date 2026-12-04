@@ -324,6 +324,7 @@ public final class MeatFinder {
 
     /** The best weapon in the hotbar into the hand: a sword, else an axe; otherwise whatever is held. */
     private static void weapon() {
+        if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) return; // (leave your hands alone while you sort)
         if (mc.player.getMainHandItem().is(ItemTags.SWORDS)) return;
         FindItemResult sword = InvUtils.findInHotbar(s -> s.is(ItemTags.SWORDS));
         if (sword.found()) {
@@ -336,6 +337,8 @@ public final class MeatFinder {
     }
 
     private static void face(Entity e) {
+        // (inventory open: no turning -- the server refuses inventory clicks made while turning; see MobGuard.isActive)
+        if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) return;
         Vec3 to = e.getBoundingBox().getCenter().subtract(mc.player.getEyePosition());
         double h = Math.sqrt(to.x * to.x + to.z * to.z);
         mc.player.setYRot((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
