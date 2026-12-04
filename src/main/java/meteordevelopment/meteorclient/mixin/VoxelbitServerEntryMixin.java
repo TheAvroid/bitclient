@@ -30,6 +30,22 @@ public abstract class VoxelbitServerEntryMixin {
         return !(path.endsWith("/join") || path.endsWith("/join_highlighted"));
     }
 
+    // PLAYER COUNT + SIGNAL BARS CENTRED in the pill (user 2026-12-04: "make this centered in the pill like the anarchy survival
+    // text"): vanilla draws them on the name's line (count at y + 1, bars at y); both go down 11 -- level with the MOTD line
+    // (y + 12), the pill's middle. getContentY() calls 3..8 of extractContent: the bars, the count, and the two hover boxes
+    // for their tooltips (ping, player list) so the tooltips still show where they are drawn.
+    @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "extractContent", at = {
+        @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/multiplayer/ServerSelectionList$OnlineServerEntry;getContentY()I", ordinal = 3),
+        @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/multiplayer/ServerSelectionList$OnlineServerEntry;getContentY()I", ordinal = 4),
+        @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/multiplayer/ServerSelectionList$OnlineServerEntry;getContentY()I", ordinal = 5),
+        @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/multiplayer/ServerSelectionList$OnlineServerEntry;getContentY()I", ordinal = 6),
+        @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/multiplayer/ServerSelectionList$OnlineServerEntry;getContentY()I", ordinal = 7),
+        @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/multiplayer/ServerSelectionList$OnlineServerEntry;getContentY()I", ordinal = 8)
+    })
+    private int bitclient$statusCentred(int y) {
+        return y + 11;
+    }
+
     // The MOTD keeps whatever font the server sends (user 2026-12-02: "leave the text for the multiplayer motd whatever the
     // font is"): the modern-text switch pauses from the MOTD's line split until the icon after its two lines.
     @org.spongepowered.asm.mixin.injection.Inject(method = "extractContent", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Font;split(Lnet/minecraft/network/chat/FormattedText;I)Ljava/util/List;"))
