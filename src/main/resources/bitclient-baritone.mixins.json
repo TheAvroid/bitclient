@@ -4,7 +4,8 @@
   "compatibilityLevel": "JAVA_25",
   "plugin": "meteordevelopment.meteorclient.MixinPlugin",
   "client": [
-    "ComeCommandMixin"
+    "ComeCommandMixin",
+    "FavoringMixin"
   ],
   "injectors": {
     "defaultRequire": 1
