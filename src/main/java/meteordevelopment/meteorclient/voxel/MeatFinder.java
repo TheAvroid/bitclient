@@ -9,8 +9,6 @@ import baritone.api.BaritoneAPI;
 import baritone.api.IBaritone;
 import baritone.api.pathing.goals.GoalBlock;
 import baritone.api.pathing.goals.GoalNear;
-import baritone.api.pathing.goals.GoalRunAway;
-import net.minecraft.core.BlockPos;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import meteordevelopment.meteorclient.utils.player.FindItemResult;
@@ -23,14 +21,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.Enderman;
-import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.monster.zombie.ZombifiedPiglin;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 
 import static meteordevelopment.meteorclient.MeteorClient.mc;
@@ -50,12 +43,9 @@ import static meteordevelopment.meteorclient.MeteorClient.mc;
  * </ol>
  * Never a zombie of any kind (rotten flesh is not meat) and never a baby (they drop nothing).
  * <p>
- * HOSTILES ARE AVOIDED, never fought (user 2026-12-04: "instead of killaura, the bot actively detects hostile mobs at a
- * distance and avoids them all together"): while it runs, Baritone's own mob avoidance is on (paths are planned around
- * hostiles, 10 blocks); an animal with a hostile within that hostile's run trigger + 4 blocks of it is not picked; and if a hostile comes within 10 blocks
- * (a creeper 14) the hunt drops everything and RUNS -- Baritone GoalRunAway, re-planned each second -- until none is within
- * 20 for 2 s, then back to looking. Hostile = a monster (Enemy) that is alive, not your /kill target, within 8 blocks up or
- * down; endermen only when provoked (isCreepy), zombified piglins only when aggressive.
+ * HOSTILES ARE AVOIDED, never fought (user 2026-12-04): {@link MobGuard} -- the same guard every Baritone walk has --
+ * plans routes around them and runs when one comes close; this hunt waits while it runs, then looks again. An animal with a
+ * hostile within that hostile's run trigger + 4 blocks of it is not picked (else: walk up, run, come back, run...).
  */
 public final class MeatFinder {
     private MeatFinder() {}
@@ -72,10 +62,8 @@ public final class MeatFinder {
     private static boolean toldReach;       // ("hit it" said for this target: once per animal, not each time it wanders back in)
     private static int foodBefore;          // (food in the bag as the animal fell: the pickup is told after)
     private static EntityType<?> only;      // /kill <mob>: hunt just this kind, any age, and stop once one is dead (null = /find meat)
-    private static final int FLEEING = 4;
-    private static int calmTicks;           // (fleeing: ticks in a row with no hostile within SAFE)
-    private static Object[] savedAvoid;     // (Baritone's avoidance settings as they were before the hunt -- put back on stop)
-    private static final double DANGER = 10, DANGER_CREEPER = 14, SAFE = 20, TARGET_MARGIN = 4;
+    private static final int FLEEING = 4;   // (MobGuard is running from a mob: the hunt waits)
+    private static final double TARGET_MARGIN = 4;
 
     /**
      * /kill squid (user 2026-12-03: "implement a command like /kill squid, then find a squid and kills it"): the same hunt
@@ -90,7 +78,6 @@ public final class MeatFinder {
         kills = 0;
         skipped = new HashSet<>();
         say("Looking for a " + type.getDescription().getString().toLowerCase(java.util.Locale.ROOT) + " to kill -- /stop to end.");
-        avoidOn();
         look();
     }
 
@@ -114,7 +101,6 @@ public final class MeatFinder {
         kills = 0;
         skipped = new HashSet<>();
         say("Hunting for meat -- /stop to end.");
-        avoidOn();
         look();
     }
 
@@ -124,7 +110,6 @@ public final class MeatFinder {
         target = null;
         exploring = false;
         cancelBaritone();
-        avoidOff();
         if (why != null) say(why + (kills > 0 ? " (" + kills + " hunted)" : ""));
     }
 
@@ -136,8 +121,7 @@ public final class MeatFinder {
         if (state == IDLE) return;
         if (mc.player == null || mc.level == null) {
             state = IDLE;
-            avoidOff();
-            return;
+                return;
         }
         if (mc.player.isDeadOrDying()) {
             stop("Stopped -- you died.");
@@ -145,18 +129,23 @@ public final class MeatFinder {
         }
         try {
             ticks++;
-            if (state != FLEEING) {
-                List<Entity> near = threats(false);
-                if (!near.isEmpty()) {
-                    flee(near);
-                    return;
+            if (MobGuard.fleeing()) { // (the guard has the wheel: wait)
+                if (state != FLEEING) {
+                    state = FLEEING;
+                    ticks = 0;
+                    facedTicks = 0;
+                    exploring = false;
                 }
+                return;
             }
             switch (state) {
                 case LOOKING -> looking();
                 case HUNTING -> hunting();
                 case COLLECTING -> collecting();
-                case FLEEING -> fleeing();
+                case FLEEING -> {
+                    say("Clear -- back to the hunt.");
+                    look();
+                }
                 default -> {}
             }
         } catch (Throwable t) {
@@ -283,97 +272,18 @@ public final class MeatFinder {
 
     // ---------------------------------------------------------------------------------------------------------------
 
-    /** A hostile came close: drop the hunt and run from every hostile within SAFE. */
-    private static void flee(List<Entity> near) {
-        Entity e = near.get(0);
-        say(String.format("A %s is %d blocks %s -- getting away from it...", name(e), Math.round(mc.player.distanceTo(e)),
-            compass(e.position().subtract(mc.player.position()))));
-        state = FLEEING;
-        ticks = 0;
-        calmTicks = 0;
-        facedTicks = 0;
-        exploring = false;
-        runFrom(threats(true));
-    }
-
-    private static void fleeing() {
-        List<Entity> near = threats(true);
-        if (near.isEmpty()) {
-            if (++calmTicks >= 40) { // (2 s clear: back to the hunt -- the target too, if it is still about)
-                say("Clear -- back to the hunt.");
-                cancelBaritone();
-                look();
-            }
-            return;
-        }
-        calmTicks = 0;
-        if (ticks % 20 == 1 || !baritone().getPathingBehavior().isPathing()) runFrom(near);
-    }
-
-    private static void runFrom(List<Entity> from) {
-        if (from.isEmpty()) return;
-        BlockPos[] at = new BlockPos[from.size()];
-        for (int i = 0; i < at.length; i++) at[i] = from.get(i).blockPosition();
-        baritone().getCustomGoalProcess().setGoalAndPath(new GoalRunAway(SAFE + 4, at));
-    }
-
-    /** Hostiles near you, nearest first: within DANGER (a creeper DANGER_CREEPER) to trigger a run, or within SAFE (all). */
-    private static List<Entity> threats(boolean all) {
-        List<Entity> out = new ArrayList<>();
-        for (Entity e : mc.level.entitiesForRendering()) {
-            if (!hostile(e)) continue;
-            if (Math.abs(e.getY() - mc.player.getY()) > 8) continue; // (a cave under you / a ledge far above: not a threat)
-            double d = mc.player.distanceTo(e);
-            if (d <= (all ? SAFE : danger(e))) out.add(e);
-        }
-        out.sort((a, b) -> Double.compare(mc.player.distanceTo(a), mc.player.distanceTo(b)));
-        return out;
-    }
-
-    private static double danger(Entity e) {
-        return e.getType() == EntityTypes.CREEPER ? DANGER_CREEPER : DANGER;
-    }
-
-    private static boolean hostile(Entity e) {
-        if (!(e instanceof Enemy) || !(e instanceof LivingEntity le) || !le.isAlive() || e.isRemoved()) return false;
-        if (e == target) return false;                                   // (the one you are hunting)
-        if (only != null && e.getType() == only) return false;           // (/kill zombie: zombies are the point)
-        if (e instanceof Enderman em) return em.isCreepy();              // (only once provoked)
-        if (e instanceof ZombifiedPiglin zp) return zp.isAggressive();   // (only once angry)
-        return true;
-    }
-
-    /** No hostile near this animal: standing at it must stay outside every hostile's run trigger, with TARGET_MARGIN to spare
-     *  (else it would walk up, run, come back, run...). */
+    /** No hostile near this animal: standing at it must stay outside every hostile's run trigger, with TARGET_MARGIN to spare. */
     private static boolean safeAround(Entity animal) {
+        if (!MobGuard.enabled()) return true;
         for (Entity e : mc.level.entitiesForRendering())
-            if (e != animal && hostile(e) && e.distanceTo(animal) <= danger(e) + TARGET_MARGIN) return false;
+            if (e != animal && MobGuard.hostile(e) && e.distanceTo(animal) <= MobGuard.danger(e) + TARGET_MARGIN) return false;
         return true;
     }
 
-    /** Baritone's own mob avoidance on for the hunt (routes are planned around hostiles); the old values go back on stop. */
-    private static void avoidOn() {
-        try {
-            var s = BaritoneAPI.getSettings();
-            if (savedAvoid == null) savedAvoid = new Object[]{s.avoidance.value, s.mobAvoidanceRadius.value, s.mobAvoidanceCoefficient.value};
-            s.avoidance.value = true;
-            s.mobAvoidanceRadius.value = 10;
-            s.mobAvoidanceCoefficient.value = 1.5; // (3.0 / 12 made the search time out -- no path at all)
-        } catch (Throwable t) {
-            MeteorClient.LOG.warn("BitClient: couldn't turn on Baritone mob avoidance", t);
-        }
-    }
-
-    private static void avoidOff() {
-        if (savedAvoid == null) return;
-        try {
-            var s = BaritoneAPI.getSettings();
-            s.avoidance.value = (Boolean) savedAvoid[0];
-            s.mobAvoidanceRadius.value = (Integer) savedAvoid[1];
-            s.mobAvoidanceCoefficient.value = (Double) savedAvoid[2];
-        } catch (Throwable ignored) {
-        }
-        savedAvoid = null;
+    /** What the hunt is after (MobGuard never runs from it): the target, or on /kill every mob of that kind. */
+    static boolean isQuarry(Entity e) {
+        if (state == IDLE) return false;
+        return e == target || (only != null && e.getType() == only);
     }
 
     /** The nearest grown food animal loaded (a fish counts as twice as far, so land wins unless it is much further). */
@@ -432,14 +342,14 @@ public final class MeatFinder {
         mc.player.setXRot((float) Math.toDegrees(-Math.atan2(to.y, h)));
     }
 
-    private static String compass(Vec3 d) {
+    static String compass(Vec3 d) {
         String[] dirs = {"south", "south-west", "west", "north-west", "north", "north-east", "east", "south-east"};
         double yaw = Math.toDegrees(Math.atan2(-d.x, d.z)); // (Minecraft yaw: 0 = south, 90 = west)
         int i = (int) Math.round(((yaw % 360) + 360) % 360 / 45.0) % 8;
         return dirs[i];
     }
 
-    private static String name(Entity e) {
+    static String name(Entity e) {
         return e.getType().getDescription().getString().toLowerCase(java.util.Locale.ROOT);
     }
 

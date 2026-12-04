@@ -59,6 +59,8 @@ public final class BaritoneBits {
      * out when its in baritone") -- smoothLook on over 8 ticks: the view turns to the average of the last 8 aims
      * (the walking still uses the exact one); randomLooking + randomLooking113 0 -- Baritone's random wobble of the aim
      * every tick (a few degrees, to look human to anticheats), which with the view following the bot was a shake.</li>
+     * <li>avoidance on, mobAvoidanceRadius 8 -> 10 -- paths are planned around hostile mobs; the other half, running when
+     * one comes close, is {@link MobGuard} (#set avoidance false turns both off)</li>
      * </ul>
      */
     private static void safeSettings() {
@@ -96,6 +98,14 @@ public final class BaritoneBits {
             if (s.randomLooking113.value.equals(s.randomLooking113.defaultValue)) {
                 s.randomLooking113.value = 0.0;
                 changed.append(" randomLooking113=0");
+            }
+            if (s.avoidance.value.equals(s.avoidance.defaultValue)) { // (MobGuard, user 2026-12-04: walks keep clear of hostiles)
+                s.avoidance.value = true;
+                changed.append(" avoidance=true");
+            }
+            if (s.mobAvoidanceRadius.value.equals(s.mobAvoidanceRadius.defaultValue)) {
+                s.mobAvoidanceRadius.value = 10;
+                changed.append(" mobAvoidanceRadius=10");
             }
             MeteorClient.LOG.info("BitClient: Baritone safer defaults:{}", changed.length() == 0 ? " (all set by hand already)" : changed);
         } catch (Throwable t) {
