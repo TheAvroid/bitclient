@@ -730,6 +730,30 @@ public final class BuildPlacer {
                 MeatFinder.command("meat");
                 return 1;
             })));
+        // /kill <mob> -- see MeatFinder.kill. Anything that is not a mob's name (a player, @e[...], or /kill alone) goes on
+        // to the server's own /kill unchanged.
+        dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("kill")
+            .executes(ctx -> {
+                if (mc.getConnection() != null) mc.getConnection().sendCommand("kill");
+                return 1;
+            })
+            .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument("target", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+                .suggests((ctx, b) -> {
+                    String rem = b.getRemaining().toLowerCase(java.util.Locale.ROOT);
+                    for (var t : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE) {
+                        if (t == net.minecraft.world.entity.EntityTypes.PLAYER || !t.canSummon()) continue;
+                        String p = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(t).getPath();
+                        if (p.startsWith(rem)) b.suggest(p);
+                    }
+                    return b.buildFuture();
+                })
+                .executes(ctx -> {
+                    String arg = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "target").strip();
+                    net.minecraft.world.entity.EntityType<?> type = killType(arg);
+                    if (type != null) MeatFinder.kill(type);
+                    else if (mc.getConnection() != null) mc.getConnection().sendCommand("kill " + arg);
+                    return 1;
+                })));
         // /mine log -- see mineLogs() (added to Baritone's /mine like /find meat: "log" / "logs" win over its block names)
         dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("mine")
             .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("log").executes(ctx -> {
@@ -762,6 +786,25 @@ public final class BuildPlacer {
      * the nether stems -- so it takes the nearest of any kind, then the next, until /stop. Baritone's own /mine oak_log
      * etc. still work.
      */
+    /** "squid", "glow squid", "minecraft:glow_squid" -> that living mob's type; a player or anything unknown -> null. */
+    private static net.minecraft.world.entity.EntityType<?> killType(String arg) {
+        String s = arg.toLowerCase(java.util.Locale.ROOT).replace(' ', '_');
+        if (s.isEmpty() || s.startsWith("@")) return null;
+        net.minecraft.resources.Identifier id;
+        try {
+            id = s.contains(":") ? net.minecraft.resources.Identifier.parse(s) : net.minecraft.resources.Identifier.withDefaultNamespace(s);
+        } catch (Exception e) {
+            return null;
+        }
+        if (!net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.containsKey(id)) {   // (a plural: "squids", "cows")
+            if (!s.endsWith("s")) return null;
+            return killType(s.substring(0, s.length() - 1));
+        }
+        var t = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(id);
+        if (t == net.minecraft.world.entity.EntityTypes.PLAYER) return null;
+        return t;
+    }
+
     private static void mineLogs() {
         if (mc.player == null) return;
         MeatFinder.stop(null);

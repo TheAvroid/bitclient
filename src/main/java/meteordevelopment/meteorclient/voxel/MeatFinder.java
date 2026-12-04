@@ -67,6 +67,27 @@ public final class MeatFinder {
     private static int hitAt = -1000;       // (diagnosis: the tick a hit went out, to read the animal 6 ticks later)
     private static float hpAtHit;
     private static int foodBefore;          // (food in the bag as the animal fell: the pickup is told after)
+    private static EntityType<?> only;      // /kill <mob>: hunt just this kind, any age, and stop once one is dead (null = /find meat)
+
+    /**
+     * /kill squid (user 2026-12-03: "implement a command like /kill squid, then find a squid and kills it"): the same hunt
+     * as /find meat -- look, explore if none is loaded, walk over, face it, hit it like a click -- for one mob of that kind;
+     * done when it dies. Players are never a /kill target (that name goes to the server's own /kill instead).
+     */
+    public static void kill(EntityType<?> type) {
+        if (mc.player == null || mc.level == null) return;
+        stop(null);
+        CraftBot.stop(null);
+        if (!subscribed) {
+            subscribed = true;
+            MeteorClient.EVENT_BUS.subscribe(MeatFinder.class);
+        }
+        only = type;
+        kills = 0;
+        skipped = new HashSet<>();
+        say("Looking for a " + type.getDescription().getString().toLowerCase(java.util.Locale.ROOT) + " to kill -- /stop to end.");
+        look();
+    }
 
     private static Set<EntityType<?>> LAND() {
         return Set.of(EntityTypes.COW, EntityTypes.MOOSHROOM, EntityTypes.PIG, EntityTypes.CHICKEN, EntityTypes.SHEEP, EntityTypes.RABBIT, EntityTypes.HOGLIN);
@@ -82,7 +103,9 @@ public final class MeatFinder {
             say("Try /find meat.");
             return;
         }
+        stop(null);
         CraftBot.stop(null);
+        only = null;
         if (!subscribed) { // (the hit goes out in the tick's PRE -- see onPreTick)
             subscribed = true;
             MeteorClient.EVENT_BUS.subscribe(MeatFinder.class);
@@ -170,10 +193,11 @@ public final class MeatFinder {
         }
         if (!exploring) {
             exploring = true;
-            say("No meat in sight -- exploring until some turns up...");
+            say(only != null ? "No " + only.getDescription().getString().toLowerCase(java.util.Locale.ROOT) + " in sight -- exploring until one turns up..."
+                : "No meat in sight -- exploring until some turns up...");
             baritone().getExploreProcess().explore(mc.player.getBlockX(), mc.player.getBlockZ());
         }
-        if (ticks > 20 * 180) stop("Stopped -- no meat found in 3 minutes of looking.");
+        if (ticks > 20 * 180) stop(only != null ? "Stopped -- none found in 3 minutes of looking." : "Stopped -- no meat found in 3 minutes of looking.");
     }
 
     private static void hunt(Entity e) {
@@ -189,6 +213,12 @@ public final class MeatFinder {
         if (target == null || target.isRemoved() || !target.isAlive()) {
             Vec3 at = target != null ? target.position() : mc.player.position();
             boolean died = target != null && (!target.isAlive() || (target instanceof LivingEntity le && le.isDeadOrDying()));
+            if (died && only != null) { // (/kill: one is enough)
+                say("Killed the " + name(target) + ".");
+                kills = 0;
+                stop(null);
+                return;
+            }
             if (died) {
                 kills++;
                 say("Got the " + name(target) + " -- picking up the meat...");
@@ -269,9 +299,17 @@ public final class MeatFinder {
         double bd = Double.MAX_VALUE;
         for (Entity e : mc.level.entitiesForRendering()) {
             if (!(e instanceof LivingEntity le) || !le.isAlive() || e.isRemoved()) continue;
-            boolean isLand = land.contains(e.getType()), isFish = fish.contains(e.getType());
-            if (!isLand && !isFish) continue;                         // (zombies and everything else: no)
-            if (e instanceof AgeableMob am && am.isBaby()) continue;   // (babies drop nothing)
+            boolean isLand, isFish;
+            if (only != null) {          // (/kill <mob>: that kind only, any age)
+                if (e.getType() != only) continue;
+                isLand = true;
+                isFish = false;
+            } else {
+                isLand = land.contains(e.getType());
+                isFish = fish.contains(e.getType());
+                if (!isLand && !isFish) continue;                         // (zombies and everything else: no)
+                if (e instanceof AgeableMob am && am.isBaby()) continue;   // (babies drop nothing)
+            }
             if (skipped != null && skipped.contains(e.getId())) continue;
             double d = mc.player.distanceTo(e) * (isFish ? 2 : 1);
             if (d < bd) {
@@ -328,7 +366,7 @@ public final class MeatFinder {
     }
 
     private static void say(String s) {
-        ChatUtils.info("%s", "Find: " + s);
+        ChatUtils.info("%s", (only != null ? "Kill: " : "Find: ") + s);
     }
 
     private static IBaritone baritone() {
