@@ -82,7 +82,7 @@ public final class VoxelbitTitleShot {
                 if (worldFrames > 150) { worldStep++; worldFrames = 0; shot(" animals"); } }
             case 2 -> { if (worldFrames > 30) { worldStep++; worldFrames = 0; holdUntil = System.currentTimeMillis() + HOLD_MS; server("tp @s ~ ~ ~-3 0 30");
                 if (mc.getConnection() != null) mc.getConnection().sendCommand("survival"); } }   // (GamemodeShortcuts check)
-            case 3 -> { if (worldFrames > 60 && System.currentTimeMillis() >= holdUntil) { worldStep++; worldFrames = 0; shot(" closer");
+            case 3 -> { if (worldFrames > 60 && System.currentTimeMillis() >= holdUntil) { worldStep++; worldFrames = 0; pendingShot = " closer"; // (after the GUI: Meteor + Xaero HUD layers in the shot)
                 meteordevelopment.meteorclient.MeteorClient.LOG.info("BitClient titleshot: game mode after /survival = {}", mc.gameMode == null ? "?" : mc.gameMode.getPlayerMode());
                 if (mc.getConnection() != null) mc.getConnection().sendCommand("creative");
                 mc.execute(() -> mc.gui.setScreen(new meteordevelopment.meteorclient.voxel.HandItemScreen(meteordevelopment.meteorclient.gui.GuiThemes.get()))); } }

@@ -21,12 +21,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.zombie.ZombifiedPiglin;
-import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import static meteordevelopment.meteorclient.MeteorClient.mc;
 
@@ -37,14 +34,13 @@ import static meteordevelopment.meteorclient.MeteorClient.mc;
  * <ul>
  * <li>ROUTES: Baritone's own mob avoidance (avoidance on, radius 10 -- set once as a default in BaritoneBits.safeSettings)
  *     plans each path around hostiles.</li>
- * <li>RUN: a hostile within 10 blocks (a creeper 14, within 8 up or down) -> this, a TEMPORARY Baritone process above the
+ * <li>RUN: a hostile coming at you within 10 blocks (a creeper 14, within 8 up or down) -> this, a TEMPORARY Baritone process above the
  *     rest, takes the wheel: GoalRunAway (40 blocks) from every hostile within 20, re-aimed every 2 s. What was running underneath
  *     (the /forward goal, the explore, the mine) is paused, not cancelled.</li>
  * <li>RESUME: none within 20 for 2 s -> it lets go and the paused job carries on where it was going (/forward 1000 still
  *     ends 1000 blocks from where you typed it).</li>
- * <li>A mob that doesn't chase (it stands on your road): when it has made you run twice in a minute without following
- *     (moved under 4 blocks while you ran), its trigger shrinks to 5 blocks for a minute, so the walk gets past it instead
- *     of running back and forth for ever. A mob that follows you never gets this.</li>
+ * <li>Only a mob COMING AT YOU sets it off (or one within 4 blocks, a creeper 6): a piglin wandering about or a mob standing
+ *     on your road is left to route avoidance -- else the walk ran back and forth for ever (the nether, 2026-12-04).</li>
  * <li>30 s running and still not clear -> it gives up for 15 s and lets the job carry on (a mob as fast as you).</li>
  * <li>AFTER THE WALK: it keeps watching for 60 s after a Baritone job ends (you arrive at the end of a /forward 1000, AFK),
  *     until you touch a movement key, jump, attack or use -- then it is your game again.</li>
@@ -56,19 +52,15 @@ public final class MobGuard implements IBaritoneProcess {
     private static final MobGuard INSTANCE = new MobGuard();
     private static IBaritone registeredOn;
 
-    public static final double DANGER = 10, DANGER_CREEPER = 14, SAFE = 20, PASSING = 5, RUN_TO = 40;
+    public static final double DANGER = 10, DANGER_CREEPER = 14, SAFE = 20, RUN_TO = 40;
     private static final int CLEAR_TICKS = 40, GIVE_UP_TICKS = 20 * 30, COOLDOWN_TICKS = 20 * 15;
 
     private static boolean fleeing;
     private static Goal runGoal;
     private static boolean repath;            // (new run-away goal this tick: re-plan now, not at the end of the segment)
     private static int ticks, calm, cooldown;
-    private static final Map<Integer, List<Integer>> stillRuns = new HashMap<>(); // mob id -> ages it made you run and did NOT follow
-    private static Entity cause;              // (the mob that started this run, and where it stood)
-    private static Vec3 causeFrom;
     private static int lastBusy = -1_000_000; // (age a Baritone job / hunt last had you)
     private static boolean touched;           // (you used the controls since that job ended)
-    private static final Map<Integer, Integer> passing = new HashMap<>();       // mob id -> age until which it gets PASSING
     private static int age;
 
     private MobGuard() {}
@@ -136,8 +128,6 @@ public final class MobGuard implements IBaritoneProcess {
         Entity e = near.get(0);
         say(String.format("A %s is %d blocks %s -- getting away from it...", MeatFinder.name(e), Math.round(mc.player.distanceTo(e)),
             MeatFinder.compass(e.position().subtract(mc.player.position()))));
-        cause = e;
-        causeFrom = e.position();
         fleeing = true;
         ticks = 0;
         calm = 0;
@@ -154,19 +144,8 @@ public final class MobGuard implements IBaritoneProcess {
     }
 
     private static void letGo() {
-        if (fleeing && cause != null && causeFrom != null && cause.position().distanceTo(causeFrom) < 4) {
-            // (it stayed put while you ran: in the way, not after you -- twice in a minute and the walk may pass it)
-            List<Integer> seen = stillRuns.computeIfAbsent(cause.getId(), k -> new ArrayList<>());
-            seen.removeIf(t -> age - t > 20 * 60);
-            seen.add(age);
-            if (seen.size() >= 2) {
-                passing.put(cause.getId(), age + 20 * 60);
-                seen.clear();
-            }
-        }
         fleeing = false;
         runGoal = null;
-        cause = null;
     }
 
     /** On while a job has you, and for 60 s after one ends until you touch the controls. */
@@ -193,13 +172,27 @@ public final class MobGuard implements IBaritoneProcess {
         }
     }
 
-    /** Hostiles near you, nearest first: within each one's run trigger ({@code all} false), or every one within SAFE. */
+    /**
+     * Hostiles to run from, nearest first. Only a mob COMING AT YOU counts (user 2026-12-04, nether: "the bot keeps going back
+     * and forth, essentially being stuck" -- every wandering piglin set it off: run, clear, carry on, run...): it moved toward
+     * you this tick (> 0.04 blocks), within its trigger ({@code all} false) or within SAFE ({@code all} true, staying clear).
+     * One right on top of you (4 blocks, a creeper 6) counts whatever it is doing. The rest are left to route avoidance.
+     */
     public static List<Entity> threats(boolean all) {
         List<Entity> out = new ArrayList<>();
         for (Entity e : mc.level.entitiesForRendering()) {
             if (!hostile(e)) continue;
             if (Math.abs(e.getY() - mc.player.getY()) > 8) continue; // (a cave under you / a ledge far above: not a threat)
-            if (mc.player.distanceTo(e) <= (all ? SAFE : danger(e))) out.add(e);
+            double d = mc.player.distanceTo(e);
+            boolean creeper = e.getType() == EntityTypes.CREEPER;
+            if (d <= (creeper ? 6 : 4)) {
+                out.add(e);
+                continue;
+            }
+            if (d > (all ? SAFE : danger(e))) continue;
+            double tx = mc.player.getX() - e.getX(), tz = mc.player.getZ() - e.getZ(), len = Math.sqrt(tx * tx + tz * tz);
+            double toward = len < 0.01 ? 0 : ((e.getX() - e.xo) * tx + (e.getZ() - e.zo) * tz) / len; // (its last tick's step, toward you)
+            if (toward > 0.04) out.add(e);
         }
         out.sort((a, b) -> Double.compare(mc.player.distanceTo(a), mc.player.distanceTo(b)));
         return out;
@@ -207,11 +200,6 @@ public final class MobGuard implements IBaritoneProcess {
 
     /** How close this hostile may come before you run. */
     public static double danger(Entity e) {
-        Integer until = passing.get(e.getId());
-        if (until != null) {
-            if (until > age) return PASSING;
-            passing.remove(e.getId());
-        }
         return e.getType() == EntityTypes.CREEPER ? DANGER_CREEPER : DANGER;
     }
 

@@ -136,7 +136,9 @@ public final class BaritoneBits {
     }
 
     /**
-     * While Baritone walks: one glass pill at the top of the screen -- "X -2323  Z -81 · 1,042 BLOCKS · 3:12" -- the
+     * While Baritone walks: one glass pill in the TOP-RIGHT CORNER (user 2026-12-04: "move the pill at the top center ... to
+     * the right top corner"), flush right, just under Xaero's minimap when it shows there (its height read from Xaero's
+     * own HUD session, by reflection -- Xaero is not on the build path) -- "X -2323  Z -81 · 1,042 BLOCKS · 3:12" -- the
      * goal (the nearest one, for a goal of many such as /goto nether_portal), the straight-line distance to it, and the
      * time left (Baritone's own estimate; else the distance over the speed you have been making). Fades in and out.
      */
@@ -155,7 +157,20 @@ public final class BaritoneBits {
         if (text != null) lastText = text;
         shown = Math.max(0, Math.min(1, shown + dt * (text != null ? 6 : -4)));
         if (shown <= 0.01) return;
-        VoxelbitUi.statusPill(g, lastText, screenW / 2.0, 6, shown * shown * (3 - 2 * shown));
+        double top = 6;
+        try { // (the minimap's foot: HudMod.INSTANCE.getHud().getModuleManager().get(xaerominimap:minimap).getCurrentSession())
+            Object hm = Class.forName("xaero.common.HudMod", false, BaritoneBits.class.getClassLoader()).getField("INSTANCE").get(null);
+            Object hud = hm == null ? null : hm.getClass().getMethod("getHud").invoke(hm);
+            Object mm = hud == null ? null : hud.getClass().getMethod("getModuleManager").invoke(hud);
+            Object mod = mm == null ? null : mm.getClass().getMethod("get", net.minecraft.resources.Identifier.class)
+                .invoke(mm, net.minecraft.resources.Identifier.parse("xaerominimap:minimap"));
+            Object ses = mod == null ? null : mod.getClass().getMethod("getCurrentSession").invoke(mod);
+            if (ses != null && Boolean.TRUE.equals(ses.getClass().getMethod("isActive").invoke(ses)))
+                top += (Integer) ses.getClass().getMethod("getHeight", double.class).invoke(ses, (double) mc.getWindow().getGuiScale());
+        } catch (Throwable ignored) { // (no Xaero: the corner itself)
+        }
+        double pillW = VoxelbitUi.jostWidth(lastText) * 0.62 + 2 * 12; // (statusPill's own fit: Jost 0.62, pad 0.75 x 16)
+        VoxelbitUi.statusPill(g, lastText, screenW - 6 - pillW / 2, top, shown * shown * (3 - 2 * shown));
     }
 
     private static String status() {
