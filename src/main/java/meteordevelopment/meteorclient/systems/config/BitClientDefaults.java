@@ -33,6 +33,7 @@ import java.io.IOException;
  *   2: voxelbit red (#ff4040) instead of Meteor purple + dark glass backgrounds; GUI key = Left Ctrl; red chat prefix.
  *   3: the red goes -- voxelbit's LED colours instead (the pills draw the LED gradient themselves; single-colour
  *      accents = the LED's blue, slider knobs white like voxelbit's).
+ *   4: no rain or snow -- Weather Changer on (rain 0, thunder 0).
  */
 public final class BitClientDefaults {
     private static final String MARKER = ".bitclient-defaults-1";
@@ -43,8 +44,8 @@ public final class BitClientDefaults {
     @SuppressWarnings("unchecked")
     public static void applyOnce() {
         // Once per game run (a system property, so a live code swap of this method still runs its new steps once).
-        if (System.getProperty("bitclient.defaults.v2") != null) return;
-        System.setProperty("bitclient.defaults.v2", "1");
+        if (System.getProperty("bitclient.defaults.v3") != null) return; // (v3 12-04: step 4 added -- runs once in the live game after the swap)
+        System.setProperty("bitclient.defaults.v3", "1");
         checked = true;
 
         // -- step 1 --------------------------------------------------------------------------------------------------
@@ -136,6 +137,28 @@ public final class BitClientDefaults {
                 MeteorClient.LOG.warn("BitClient defaults: could not write {}", marker3, e);
             }
             MeteorClient.LOG.info("BitClient defaults 3 applied (LED colours instead of red)");
+        }
+
+        // -- step 4 (user 2026-12-04: "can you make rain and snow off by default") -------------------------------------
+        // Weather Changer on at rain 0 / thunder 0: clear skies always -- no rain or snow falling, no rain sound, no grey
+        // sky, no lightning flashes. Only your view: the server's weather is untouched. Turn the module off to see it again.
+        File marker4 = new File(MeteorClient.FOLDER, ".bitclient-defaults-4");
+        if (!marker4.exists()) {
+            var weather = meteordevelopment.meteorclient.systems.modules.Modules.get().get(meteordevelopment.meteorclient.systems.modules.render.WeatherChanger.class);
+            if (weather != null) {
+                for (String n : new String[]{"rain-level", "thunder-level"}) {
+                    Setting<?> s = weather.settings.get(n);
+                    if (s != null && s.get() instanceof Double) ((Setting<Double>) s).set(0.0);
+                }
+                if (!weather.isActive()) weather.toggle();
+            }
+            try {
+                MeteorClient.FOLDER.mkdirs();
+                marker4.createNewFile();
+            } catch (IOException e) {
+                MeteorClient.LOG.warn("BitClient defaults: could not write {}", marker4, e);
+            }
+            MeteorClient.LOG.info("BitClient defaults 4 applied (no rain or snow: Weather Changer on at 0)");
         }
     }
 
