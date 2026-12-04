@@ -715,19 +715,28 @@ public final class BuildPlacer {
         dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("craft")
             .executes(ctx -> {
                 CraftBot.command("");
+                ResumeJob.started("/craft", () -> CraftBot.command(""));
                 return 1;
             })
             .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument("what", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
                 .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(CraftBot.what(), builder))
                 .executes(ctx -> {
-                    CraftBot.command(com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "what"));
+                    String what = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "what");
+                    CraftBot.command(what);
+                    ResumeJob.started("/craft " + what, () -> CraftBot.command(what));
                     return 1;
                 })));
+        // /continue -- see ResumeJob (before Baritone's names, so it is ours)
+        dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("continue").executes(ctx -> {
+            ResumeJob.resume();
+            return 1;
+        }));
         registerBaritoneSlash(dispatcher);
         // /find meat -- see MeatFinder (added to Baritone's /find, if it registered one: the literal wins over its block argument)
         dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("find")
             .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("meat").executes(ctx -> {
                 MeatFinder.command("meat");
+                ResumeJob.started("/find meat", () -> MeatFinder.command("meat"));
                 return 1;
             })));
         // /kill <mob> -- see MeatFinder.kill. Anything that is not a mob's name (a player, @e[...], or /kill alone) goes on
@@ -750,7 +759,10 @@ public final class BuildPlacer {
                 .executes(ctx -> {
                     String arg = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "target").strip();
                     net.minecraft.world.entity.EntityType<?> type = killType(arg);
-                    if (type != null) MeatFinder.kill(type);
+                    if (type != null) {
+                        MeatFinder.kill(type);
+                        ResumeJob.started("/kill " + arg, () -> MeatFinder.kill(type));
+                    }
                     else if (mc.getConnection() != null) mc.getConnection().sendCommand("kill " + arg);
                     return 1;
                 })));
@@ -807,6 +819,7 @@ public final class BuildPlacer {
 
     private static void mineLogs() {
         if (mc.player == null) return;
+        ResumeJob.started("/mine log", BuildPlacer::mineLogs);
         MeatFinder.stop(null);
         CraftBot.stop(null);
         java.util.List<net.minecraft.world.level.block.Block> logs = new java.util.ArrayList<>();
@@ -838,7 +851,8 @@ public final class BuildPlacer {
                     if (skip.contains(nm) || dispatcher.getRoot().getChild(nm) != null) continue;
                     dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal(nm)
                         .executes(ctx -> {
-                            if (nm.equals("stop") || nm.equals("cancel") || nm.equals("forcecancel")) { CraftBot.stop("Stopped."); MeatFinder.stop("Stopped."); }
+                            if (nm.equals("stop") || nm.equals("cancel") || nm.equals("forcecancel")) { ResumeJob.stopping(); CraftBot.stop("Stopped."); MeatFinder.stop("Stopped."); }
+                            else ResumeJob.baritoneLine(nm, l -> baritoneRun(exec, mgr, l));
                             baritoneRun(exec, mgr, nm);
                             return 1;
                         })
@@ -857,8 +871,15 @@ public final class BuildPlacer {
                             .executes(ctx -> {
                                 String rest = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "args");
                                 if (nm.equals("find") && !rest.isBlank()) findGrouped(rest.trim()); // (grouped -- see findGrouped)
-                                else if (nm.equals("mine")) baritoneRun(exec, mgr, "mine " + mineArgs(rest)); // (count anywhere -- see mineArgs)
-                                else baritoneRun(exec, mgr, nm + " " + rest);
+                                else if (nm.equals("mine")) {
+                                    String line = "mine " + mineArgs(rest); // (count anywhere -- see mineArgs)
+                                    ResumeJob.baritoneLine(line, l -> baritoneRun(exec, mgr, l));
+                                    baritoneRun(exec, mgr, line);
+                                } else {
+                                    if (nm.equals("stop") || nm.equals("cancel") || nm.equals("forcecancel")) { ResumeJob.stopping(); CraftBot.stop("Stopped."); MeatFinder.stop("Stopped."); }
+                                    else ResumeJob.baritoneLine(nm + " " + rest, l -> baritoneRun(exec, mgr, l));
+                                    baritoneRun(exec, mgr, nm + " " + rest);
+                                }
                                 return 1;
                             })));
                     n++;

@@ -86,17 +86,15 @@ public final class VoxelbitSounds {
         play(Cue.SELECT);
     }
 
-    /** Every frame (GuiRendererMixin): a menu opening over the game / closing back to it. */
+    /**
+     * Every frame (GuiRendererMixin). Was: a cue as a menu opened over the game (OPEN / MENU_OPEN for an inventory or
+     * container) and HIDE as it closed. REMOVED (user 2026-12-04: "can you remove the ui sounds in game, like opening up
+     * the crafting table"): opening / closing anything in a world -- inventory, crafting table, chest, chat, pause menu --
+     * is silent now. Button and switch clicks in menus keep their cues.
+     */
     public static void tick() {
-        Minecraft mc = Minecraft.getInstance();
-        Screen now = mc.gui.screen();
-        if (!seenFirst) { seenFirst = true; lastScreen = now; return; }
-        if (now == lastScreen) return;
-        boolean inGame = mc.level != null;
-        boolean justClicked = System.nanoTime() - lastClickNanos < 150_000_000L; // (the button already made its sound)
-        if (inGame && lastScreen == null && now != null) play(now instanceof AbstractContainerScreen<?> ? Cue.MENU_OPEN : Cue.OPEN);
-        else if (inGame && lastScreen != null && now == null && !justClicked) play(Cue.HIDE);
-        lastScreen = now;
+        lastScreen = Minecraft.getInstance().gui.screen();
+        seenFirst = true;
     }
 
     /** QUIT GAME: the exit tune, then the game closes as it ends. */

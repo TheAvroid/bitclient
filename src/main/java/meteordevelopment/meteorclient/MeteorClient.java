@@ -201,6 +201,16 @@ public class MeteorClient implements ClientModInitializer {
                 else if (line.equals("!where")) LOG.info("BitClient where: {} {} {} screen={} control={}", Math.round(mc.player.getX() * 10) / 10.0,
                     Math.round(mc.player.getY() * 10) / 10.0, Math.round(mc.player.getZ() * 10) / 10.0, mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName(),
                     baritone.api.BaritoneAPI.getProvider().getPrimaryBaritone().getPathingControlManager().mostRecentInControl().map(p -> p.displayName()).orElse("none"));
+                else if (line.equals("!around")) { // (what you stand in / next to: feet + head level, 1 block round, and the floor)
+                    StringBuilder sb = new StringBuilder();
+                    net.minecraft.core.BlockPos f = mc.player.blockPosition();
+                    for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+                        var st = mc.level.getBlockState(f.offset(dx, dy, dz));
+                        if (!st.isAir()) sb.append(String.format(" [%d,%d,%d]=%s", dx, dy, dz, net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath()));
+                    }
+                    LOG.info("BitClient around: feet {} hp={} food={} onGround={} inBlockSlow={}{}", f.toShortString(), mc.player.getHealth(), mc.player.getFoodData().getFoodLevel(),
+                        mc.player.onGround(), mc.level.getBlockState(f).getBlock() instanceof net.minecraft.world.level.block.SweetBerryBushBlock, sb);
+                }
             } catch (Throwable t) {
                 LOG.warn("BitClient remote command failed: {}", line, t);
             }

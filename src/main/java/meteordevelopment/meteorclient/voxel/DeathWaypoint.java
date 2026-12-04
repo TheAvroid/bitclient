@@ -23,13 +23,12 @@ public final class DeathWaypoint {
 
     private DeathWaypoint() {}
 
+    /** Read from the file each time (only asked at a death / respawn), so the file can be changed with the game running. */
     public static boolean enabled() {
-        if (on == null) {
-            on = true;
-            try {
-                if (FILE.exists()) on = !Files.readString(FILE.toPath()).trim().equalsIgnoreCase("off");
-            } catch (Exception ignored) {}
-        }
+        try {
+            if (FILE.exists()) on = !Files.readString(FILE.toPath()).trim().equalsIgnoreCase("off");
+        } catch (Exception ignored) {}
+        if (on == null) on = true;
         return on;
     }
 
