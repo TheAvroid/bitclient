@@ -65,7 +65,7 @@ public final class CraftBot {
     private static final Predicate<ItemStack> PICK = s -> s.is(ItemTags.PICKAXES);
     private static final Predicate<ItemStack> TABLE = s -> s.is(Items.CRAFTING_TABLE);
 
-    private static final int IDLE = 0, PLAN = 1, MINING = 2, OPENING = 3, RESULT = 4, WALKING = 5, WAIT = 6;
+    private static final int IDLE = 0, PLAN = 1, MINING = 2, OPENING = 3, RESULT = 4, WALKING = 5, WAIT = 6, CLEARING = 7;
 
     private static int state = IDLE;
     private static boolean stoneTarget;  // a stone tool (else wooden)
@@ -75,6 +75,7 @@ public final class CraftBot {
     private static int tries;            // re-tries of the same step before giving up
     private static String lastStep = "";
     private static BlockPos tablePos;    // the table it last used / placed (walked back to)
+    private static BlockPos clearPos;    // the block it is mining out to make room for the table
 
     // the craft in hand
     private static boolean big;
@@ -189,6 +190,7 @@ public final class CraftBot {
     /** From Baritone's /stop too (BuildPlacer). */
     public static void stop(String why) {
         if (state == IDLE) return;
+        if (state == CLEARING && mc.gameMode != null && mc.gameMode.isDestroying()) mc.gameMode.stopDestroyBlock();
         state = IDLE;
         cancelBaritone();
         if (mc.player != null && mc.player.containerMenu instanceof CraftingMenu) mc.player.closeContainer();
@@ -224,6 +226,7 @@ public final class CraftBot {
                 case OPENING -> opening();
                 case RESULT -> result();
                 case WALKING -> walking();
+                case CLEARING -> clearing();
                 case WAIT -> {
                     if (--timer <= 0) state = PLAN;
                 }
@@ -477,7 +480,15 @@ public final class CraftBot {
                 }
         spots.sort(Comparator.comparingDouble(p -> p.distToCenterSqr(mc.player.position())));
         if (spots.isEmpty()) {
-            retry("no room beside you to put the crafting table down");
+            BlockPos c = roomSpot();
+            if (c == null) {
+                retry("no room beside you to put the crafting table down");
+                return;
+            }
+            clearPos = c;
+            step("Making room for the crafting table");
+            state = CLEARING;
+            timer = 400; // (20 s: stone by hand is slow)
             return;
         }
         step("Putting the crafting table down");
@@ -485,6 +496,52 @@ public final class CraftBot {
         BlockUtils.place(p, hot, true, 50, true, true, true);
         tablePos = p;
         wait(6);
+    }
+
+    /**
+     * MAKE ROOM (user 2026-12-03, on "Stopped -- no room beside you to put the crafting table down": "just make room"):
+     * a block right beside you -- at your feet first, then head height -- with solid ground under it, one it can break,
+     * not a chest or other block entity, and no water or lava next to it (none let in). The nearest is mined out.
+     */
+    private static BlockPos roomSpot() {
+        BlockPos feet = mc.player.blockPosition();
+        BlockPos best = null;
+        double bd = Double.MAX_VALUE;
+        for (int dy = 0; dy <= 1; dy++)
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dz = -1; dz <= 1; dz++) {
+                    if (dx == 0 && dz == 0) continue;
+                    BlockPos p = feet.offset(dx, dy, dz);
+                    if (!BlockUtils.canBreak(p) || mc.level.getBlockEntity(p) != null) continue;
+                    if (!mc.level.getBlockState(p.below()).isSolidRender()) continue;
+                    if (Vec3.atCenterOf(p).distanceTo(mc.player.getEyePosition()) > reach()) continue;
+                    boolean wet = false;
+                    for (Direction d : Direction.values())
+                        if (d != Direction.DOWN && !mc.level.getFluidState(p.relative(d)).isEmpty()) wet = true;
+                    if (wet) continue;
+                    double d = dy * 100 + p.distToCenterSqr(mc.player.position()); // (feet height first)
+                    if (d < bd) {
+                        bd = d;
+                        best = p;
+                    }
+                }
+        return best;
+    }
+
+    private static void clearing() {
+        if (clearPos == null || !BlockUtils.canBreak(clearPos)) { // (gone: put the table there)
+            if (mc.gameMode.isDestroying()) mc.gameMode.stopDestroyBlock();
+            clearPos = null;
+            state = PLAN;
+            return;
+        }
+        if (--timer <= 0) {
+            if (mc.gameMode.isDestroying()) mc.gameMode.stopDestroyBlock();
+            clearPos = null;
+            retry("couldn't mine out room for the crafting table");
+            return;
+        }
+        BlockUtils.breakBlock(clearPos, true);
     }
 
     private static void walking() {
