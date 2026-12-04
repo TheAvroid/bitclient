@@ -264,7 +264,17 @@ public class Freecam extends Module {
 
         double s = 0.5;
         if (Input.isPressed(mc.options.keySprint)) s = 1;
-        if (capsFast) s *= 2; // BitClient: Caps Lock doubles the speed (user 2026-12-03)
+        // BitClient: Caps Lock ON = twice the speed (user 2026-12-03). The LIGHT decides, read from Windows each tick (user
+        // 2026-12-04: "caps doesnt make freecam twice the speed" -- the old per-press flip started off on every Freecam, so
+        // with the light already on it ran the wrong way round). Elsewhere (or if the call fails): the per-press flip.
+        boolean caps = capsFast;
+        if (com.sun.jna.Platform.isWindows()) {
+            try {
+                caps = (com.sun.jna.Function.getFunction("user32", "GetKeyState").invokeInt(new Object[]{0x14 /* VK_CAPITAL */}) & 1) != 0;
+            } catch (Throwable ignored) {
+            }
+        }
+        if (caps) s *= 2;
 
         boolean a = false;
         if (this.forward) {
@@ -312,10 +322,10 @@ public class Freecam extends Module {
         if (Input.isKeyPressed(KEY_F3)) return;
         if (checkGuiMove()) return;
 
-        // BitClient: CAPS LOCK = DOUBLE SPEED, a toggle like the key itself (user 2026-12-03: "LET ME PRESS CAPS TO DOUBLE
-        // SPEED in free cam"). Starts off each time Freecam is turned on.
+        // BitClient: CAPS LOCK = DOUBLE SPEED (user 2026-12-03: "LET ME PRESS CAPS TO DOUBLE SPEED in free cam"): on Windows the
+        // Caps Lock light itself decides (read in onTick); elsewhere this per-press flip, off each time Freecam starts.
         if (event.key() == 280 /* GLFW_KEY_CAPS_LOCK */ && event.action == KeyAction.Press) {
-            capsFast = !capsFast;
+            capsFast = !capsFast; // (only used where the light can't be read)
             return;
         }
 
