@@ -767,15 +767,17 @@ public final class BuildPlacer {
                     return 1;
                 })));
         // /mine log -- see mineLogs() (added to Baritone's /mine like /find meat: "log" / "logs" win over its block names)
-        dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("mine")
-            .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("log").executes(ctx -> {
-                mineLogs();
-                return 1;
-            }))
-            .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("logs").executes(ctx -> {
-                mineLogs();
-                return 1;
-            })));
+        // (12-04 "/mine log (number) doesnt work": the literal had no count after it, so "/mine log 10" was a syntax error)
+        for (String word : new String[]{"log", "logs"})
+            dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("mine")
+                .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal(word).executes(ctx -> {
+                        mineLogs(0);
+                        return 1;
+                    })
+                    .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument("count", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1)).executes(ctx -> {
+                        mineLogs(com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "count"));
+                        return 1;
+                    }))));
         // /ground clear -- see groundClear()
         dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("ground")
             .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("clear").executes(ctx -> {
@@ -817,16 +819,19 @@ public final class BuildPlacer {
         return t;
     }
 
-    private static void mineLogs() {
+    /** /mine log [count] (also /mine 10 log): every kind of log; with a count, stops once that many logs are in the bag. */
+    private static void mineLogs(int count) {
         if (mc.player == null) return;
-        ResumeJob.started("/mine log", BuildPlacer::mineLogs);
+        ResumeJob.started(count > 0 ? "/mine log " + count : "/mine log", () -> mineLogs(count));
         MeatFinder.stop(null);
         CraftBot.stop(null);
         java.util.List<net.minecraft.world.level.block.Block> logs = new java.util.ArrayList<>();
         for (net.minecraft.world.level.block.Block b : net.minecraft.core.registries.BuiltInRegistries.BLOCK)
             if (b.defaultBlockState().is(net.minecraft.tags.BlockTags.LOGS)) logs.add(b);
-        baritone.api.BaritoneAPI.getProvider().getPrimaryBaritone().getMineProcess().mine(logs.toArray(new net.minecraft.world.level.block.Block[0]));
-        ChatUtils.info("%s", "Mine: mining every log nearby (" + logs.size() + " kinds) -- /stop to end.");
+        baritone.api.BaritoneAPI.getProvider().getPrimaryBaritone().getMineProcess().mine(count, logs.toArray(new net.minecraft.world.level.block.Block[0]));
+        ChatUtils.info("%s", count > 0
+            ? "Mine: mining logs until " + count + " are in your bag -- /stop to end."
+            : "Mine: mining every log nearby (" + logs.size() + " kinds) -- /stop to end.");
     }
 
     /**
@@ -871,6 +876,7 @@ public final class BuildPlacer {
                             .executes(ctx -> {
                                 String rest = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "args");
                                 if (nm.equals("find") && !rest.isBlank()) findGrouped(rest.trim()); // (grouped -- see findGrouped)
+                                else if (nm.equals("mine") && rest.trim().matches("(?i)\\d+\\s+logs?")) mineLogs(Integer.parseInt(rest.trim().split("\\s+")[0])); // (/mine 10 log)
                                 else if (nm.equals("mine")) {
                                     String line = "mine " + mineArgs(rest); // (count anywhere -- see mineArgs)
                                     ResumeJob.baritoneLine(line, l -> baritoneRun(exec, mgr, l));
