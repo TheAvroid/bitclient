@@ -10,6 +10,8 @@ import baritone.api.IBaritone;
 import baritone.api.pathing.goals.GoalBlock;
 import baritone.api.pathing.goals.GoalNear;
 import meteordevelopment.meteorclient.MeteorClient;
+import meteordevelopment.meteorclient.events.world.TickEvent;
+import meteordevelopment.orbit.EventHandler;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import meteordevelopment.meteorclient.utils.player.FindItemResult;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
@@ -60,6 +62,10 @@ public final class MeatFinder {
     private static Set<Integer> skipped;   // (entities it could not reach this hunt)
     private static boolean hitQueued;       // (a hit waiting for its rotation to reach the server)
     private static int queuedAt;
+    private static int facedTicks;          // (ticks in a row you have faced it: from 2 on, the server has that aim)
+    private static boolean subscribed;
+    private static int hitAt = -1000;       // (diagnosis: the tick a hit went out, to read the animal 6 ticks later)
+    private static float hpAtHit;
     private static int foodBefore;          // (food in the bag as the animal fell: the pickup is told after)
 
     private static Set<EntityType<?>> LAND() {
@@ -77,6 +83,10 @@ public final class MeatFinder {
             return;
         }
         CraftBot.stop(null);
+        if (!subscribed) { // (the hit goes out in the tick's PRE -- see onPreTick)
+            subscribed = true;
+            MeteorClient.EVENT_BUS.subscribe(MeatFinder.class);
+        }
         kills = 0;
         skipped = new HashSet<>();
         say("Hunting for meat -- /stop to end.");
@@ -120,9 +130,29 @@ public final class MeatFinder {
         }
     }
 
+    /**
+     * THE HIT, AS A CLICK IS (user 2026-12-03, anarchy.ac: "find meat still doesnt work, the animals are not taking damage";
+     * the log: every hit sent, health never moved): a hit sent AFTER the tick's movement packet -- Meteor's Rotations
+     * callback, and before that our own tick (Post) -- is a "post" packet to anti-cheat (Grim) and is thrown away. A
+     * player's click goes out BEFORE it, aimed by the rotation the server already has. So: face it each tick (Post), and
+     * once you have faced it 2 ticks running (that aim has reached the server) hit it here, in the tick's PRE.
+     */
+    @EventHandler
+    private static void onPreTick(TickEvent.Pre event) {
+        if (state != HUNTING || mc.player == null || mc.gameMode == null || target == null || !target.isAlive() || target.isRemoved()) return;
+        if (facedTicks < 2 || mc.player.distanceTo(target) > mc.player.entityInteractionRange() - 0.2) return;
+        if (mc.player.getAttackStrengthScale(0.5f) < 1f) return;
+        MeteorClient.LOG.info("BitClient find: HIT {} at dist {} (pre-tick, faced {} ticks)", name(target), String.format("%.2f", mc.player.distanceTo(target)), facedTicks);
+        if (target instanceof LivingEntity le) hpAtHit = le.getHealth();
+        hitAt = ticks;
+        mc.gameMode.attack(mc.player, target);
+        SwingMode.of(true).attackSwing(InteractionHand.MAIN_HAND);
+    }
+
     // ---------------------------------------------------------------------------------------------------------------
 
     private static void look() {
+        facedTicks = 0;
         hitQueued = false;
         state = LOOKING;
         ticks = 0;
@@ -171,35 +201,31 @@ public final class MeatFinder {
             return;
         }
         double reach = mc.player.entityInteractionRange() - 0.2;
+        // DIAGNOSIS (user 2026-12-03: "find meat still doesnt work, the animals are not taking damage" on anarchy.ac): each
+        // second the distance / swing / queue / path state, and 6 ticks after each hit whether it hurt -- in latest.log
+        if (target instanceof LivingEntity tle) {
+            if (ticks % 20 == 0) MeteorClient.LOG.info("BitClient find: {} dist {} reach {} swing {} queued {} pathing {} hp {}", name(target),
+                String.format("%.2f", mc.player.distanceTo(target)), String.format("%.2f", reach), String.format("%.2f", mc.player.getAttackStrengthScale(0.5f)),
+                hitQueued, baritone().getPathingBehavior().isPathing(), tle.getHealth());
+            if (ticks == hitAt + 6) MeteorClient.LOG.info("BitClient find: 6 ticks after the hit -- hp {} -> {}, hurtTime {}", hpAtHit, tle.getHealth(), tle.hurtTime);
+        }
         if (mc.player.distanceTo(target) <= reach) {
-            if (baritone().getPathingBehavior().isPathing()) cancelBaritone();
+            if (baritone().getPathingBehavior().isPathing() || baritone().getCustomGoalProcess().isActive()) cancelBaritone(); // (Baritone lets go of the view too)
             face(target);
             weapon();
-            // HITS THAT COUNT ON A SERVER (user 2026-12-03, on anarchy.ac: the sword wasn't hurting the animal): turning only
-            // on our side and hitting in the same tick sent the hit before the server knew where you looked -- anti-cheat
-            // drops those. As Meteor's KillAura: the rotation goes to the server first (Rotations), the hit runs after it;
-            // and only at a full swing (KillAura's rule), so each hit does full damage.
-            if (hitQueued && ticks - queuedAt > 10) hitQueued = false; // (never ran: queue it again)
-            if (!hitQueued && mc.player.getAttackStrengthScale(0.5f) >= 1f) {
-                hitQueued = true;
-                queuedAt = ticks;
-                final Entity t = target;
-                Rotations.rotate(Rotations.getYaw(t), Rotations.getPitch(t, Target.Body), 10, () -> {
-                    hitQueued = false;
-                    if (state != HUNTING || t != target || !t.isAlive() || mc.player == null) return;
-                    mc.gameMode.attack(mc.player, t);
-                    SwingMode.of(true).attackSwing(InteractionHand.MAIN_HAND);
-                });
-            }
-        } else if (ticks % 20 == 1 || !baritone().getPathingBehavior().isPathing()) {
-            if (ticks % 20 == 1) { // (another one much closer now? take that one)
-                Entity e = nearest();
-                if (e != null && e != target && mc.player.distanceTo(e) + 4 < mc.player.distanceTo(target)) {
-                    hunt(e);
-                    return;
+            facedTicks++; // (the hit itself goes out in onPreTick, before the next movement packet)
+        } else {
+            facedTicks = 0;
+            if (ticks % 20 == 1 || !baritone().getPathingBehavior().isPathing()) {
+                if (ticks % 20 == 1) { // (another one much closer now? take that one)
+                    Entity e = nearest();
+                    if (e != null && e != target && mc.player.distanceTo(e) + 4 < mc.player.distanceTo(target)) {
+                        hunt(e);
+                        return;
+                    }
                 }
+                baritone().getCustomGoalProcess().setGoalAndPath(new GoalNear(target.blockPosition(), 1));
             }
-            baritone().getCustomGoalProcess().setGoalAndPath(new GoalNear(target.blockPosition(), 1));
         }
         if (ticks > 20 * 90) { // (90 s on one animal: it can't be reached -- leave it, try another)
             say("Couldn't reach the " + name(target) + " -- trying another...");
