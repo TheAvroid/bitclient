@@ -59,8 +59,8 @@ public final class BaritoneBits {
      * out when its in baritone") -- smoothLook on over 8 ticks: the view turns to the average of the last 8 aims
      * (the walking still uses the exact one); randomLooking + randomLooking113 0 -- Baritone's random wobble of the aim
      * every tick (a few degrees, to look human to anticheats), which with the view following the bot was a shake.</li>
-     * <li>avoidance on, mobAvoidanceRadius 8 -> 10 -- paths are planned around hostile mobs; the other half, running when
-     * one comes close, is {@link MobGuard} (#set avoidance false turns both off)</li>
+     * <li>avoidance on, as {@link MobGuard}'s switch (#set avoidance false turns it off); mobAvoidanceCoefficient 1.0 -- no
+     * mob cost in routes (it dug out of a tunnel round a mob that couldn't reach you); the guard, which checks reach, runs</li>
      * </ul>
      */
     private static void safeSettings() {
@@ -103,9 +103,12 @@ public final class BaritoneBits {
                 s.avoidance.value = true;
                 changed.append(" avoidance=true");
             }
-            if (s.mobAvoidanceRadius.value.equals(s.mobAvoidanceRadius.defaultValue)) {
-                s.mobAvoidanceRadius.value = 10;
-                changed.append(" mobAvoidanceRadius=10");
+            if (s.mobAvoidanceCoefficient.value.equals(s.mobAvoidanceCoefficient.defaultValue)) {
+                // (NO mob cost in the routes, 2026-12-04: Baritone's avoidance can't tell a mob that can reach you from one
+                // behind a wall -- in a tunnel it DUG OUT round a husk outside. MobGuard, which checks reach, handles mobs;
+                // `avoidance` stays on only as its switch.)
+                s.mobAvoidanceCoefficient.value = 1.0;
+                changed.append(" mobAvoidanceCoefficient=1.0");
             }
             MeteorClient.LOG.info("BitClient: Baritone safer defaults:{}", changed.length() == 0 ? " (all set by hand already)" : changed);
         } catch (Throwable t) {

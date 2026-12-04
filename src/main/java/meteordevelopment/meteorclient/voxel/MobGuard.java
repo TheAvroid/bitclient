@@ -36,8 +36,8 @@ import static meteordevelopment.meteorclient.MeteorClient.mc;
  * Baritone is walking you -- /forward, /goto, /thisway, /explore, /mine, /find meat, /kill, anything -- hostile mobs are
  * kept away from, never fought.
  * <ul>
- * <li>ROUTES: Baritone's own mob avoidance (avoidance on, radius 10 -- set once as a default in BaritoneBits.safeSettings)
- *     plans each path around hostiles.</li>
+ * <li>ROUTES: no mob cost (BaritoneBits.safeSettings: mobAvoidanceCoefficient 1.0) -- Baritone's avoidance can't tell a mob
+ *     that can reach you from one behind a wall, and dug out of a tunnel to go round one; `avoidance` on = this guard on.</li>
  * <li>RUN: a hostile coming at you within 10 blocks (a creeper 14, within 8 up or down) -> this, a TEMPORARY Baritone process above the
  *     rest, takes the wheel: GoalRunAway (40 blocks) from every hostile within 20, re-aimed every 2 s. What was running underneath
  *     (the /forward goal, the explore, the mine) is paused, not cancelled.</li>
@@ -47,6 +47,11 @@ import static meteordevelopment.meteorclient.MeteorClient.mc;
  *     wandering piglin stepped your way now and then) -- or one touching you (2.5 blocks, a creeper 6). A mob wandering
  *     about or standing on your road is left to route avoidance (the nether, 2026-12-04: "the bot keeps going back and
  *     forth, essentially being stuck"). Piglins never count while you wear a piece of gold armour.</li>
+ * <li>ONLY A MOB THAT CAN GET AT YOU (user 2026-12-04: "I was in a tunnel, the skeleton clearly couldnt attack me because it
+ *     was outside the tunnel, but the bot still avoided it ... if theres no path for the hostile mob to attack, then the
+ *     player can be near it"): it sees you (line of sight -- it could shoot, or walk straight over), or it has a walkable
+ *     way to you (a short search over the blocks: floor under, two free blocks to stand in, steps of one up / three down,
+ *     ~3000 blocks looked at). Flying mobs (ghast, blaze, phantom, vex) need the line of sight. Rechecked each half second.</li>
  * <li>LOOP BREAKER: a third run inside 45 s -> "can't get around them" and the walk carries on for 30 s unguarded.</li>
  * <li>30 s running and still not clear -> it gives up for 15 s and lets the job carry on (a mob as fast as you).</li>
  * <li>AFTER THE WALK: it keeps watching for 60 s after a Baritone job ends (you arrive at the end of a /forward 1000, AFK),
@@ -66,6 +71,8 @@ public final class MobGuard implements IBaritoneProcess {
     private static final int LOOP_RUNS = 3, LOOP_WINDOW = 20 * 45, LOOP_PAUSE = 20 * 30;
     private static final Map<Integer, ArrayDeque<Vec3>> seen = new HashMap<>(); // mob id -> its recent positions, oldest first
     private static final ArrayDeque<Integer> runs = new ArrayDeque<>();          // ages the last runs started
+    private static final Map<Integer, int[]> reach = new HashMap<>();             // mob id -> {age checked, 1 can get at you / 0 not}
+    private static final int REACH_EVERY = 10, REACH_BUDGET = 3000;
 
     private static boolean fleeing;
     private static Goal runGoal;
@@ -198,7 +205,7 @@ public final class MobGuard implements IBaritoneProcess {
      * Hostiles to run from, nearest first. Only a mob COMING AT YOU counts: over the last ~second it closed CLOSING blocks
      * on where you are now (your own walking doesn't count -- both distances are to your position now), within its trigger
      * ({@code all} false) or within SAFE ({@code all} true, staying clear). One touching you (2.5 blocks, a creeper 6)
-     * counts whatever it is doing. The rest are left to route avoidance.
+     * counts whatever it is doing. The rest are left alone.
      */
     public static List<Entity> threats(boolean all) {
         List<Entity> out = new ArrayList<>();
@@ -206,6 +213,8 @@ public final class MobGuard implements IBaritoneProcess {
             if (!hostile(e)) continue;
             if (Math.abs(e.getY() - mc.player.getY()) > 8) continue; // (a cave under you / a ledge far above: not a threat)
             double d = mc.player.distanceTo(e);
+            if (d > SAFE) continue;
+            if (!canGetAt(e)) continue;                              // (behind a wall, outside your tunnel: leave it be)
             boolean creeper = e.getType() == EntityTypes.CREEPER;
             if (d <= (creeper ? 6 : 2.5)) {
                 out.add(e);
@@ -233,6 +242,64 @@ public final class MobGuard implements IBaritoneProcess {
             while (h.size() > SAMPLES) h.pollFirst();
         }
         seen.keySet().retainAll(here);
+        reach.keySet().retainAll(here);
+    }
+
+    /** It can get at you: sees you, or (on foot) has a walkable way to you. Cached REACH_EVERY ticks per mob. */
+    private static boolean canGetAt(Entity e) {
+        int[] c = reach.get(e.getId());
+        if (c != null && age - c[0] < REACH_EVERY) return c[1] == 1;
+        boolean ok;
+        if (e instanceof LivingEntity le && le.hasLineOfSight(mc.player)) ok = true;
+        else if (e instanceof net.minecraft.world.entity.monster.Ghast || e instanceof net.minecraft.world.entity.monster.Blaze
+            || e instanceof net.minecraft.world.entity.monster.Phantom || e instanceof net.minecraft.world.entity.monster.Vex) ok = false;
+        else ok = walkable(e.blockPosition(), mc.player.blockPosition());
+        reach.put(e.getId(), new int[]{age, ok ? 1 : 0});
+        return ok;
+    }
+
+    /**
+     * A walk from `from` (the mob's feet) to within a block of `to` (yours): breadth-first over standing spots -- floor under
+     * (or water), feet + head free -- moving to the 4 sides, one block up (head room above you) or up to three down; inside
+     * the box round both + 8, at most REACH_BUDGET spots. Blocks the client has (loaded chunks); unknown = solid.
+     */
+    private static boolean walkable(BlockPos from, BlockPos to) {
+        var level = mc.level;
+        int minX = Math.min(from.getX(), to.getX()) - 8, maxX = Math.max(from.getX(), to.getX()) + 8;
+        int minZ = Math.min(from.getZ(), to.getZ()) - 8, maxZ = Math.max(from.getZ(), to.getZ()) + 8;
+        int minY = Math.min(from.getY(), to.getY()) - 6, maxY = Math.max(from.getY(), to.getY()) + 6;
+        java.util.function.Predicate<BlockPos> free = p -> level.getBlockState(p).getCollisionShape(level, p).isEmpty();
+        java.util.function.Predicate<BlockPos> stand = p -> free.test(p) && free.test(p.above())
+            && (!free.test(p.below()) || !level.getFluidState(p).isEmpty());
+        BlockPos start = from;
+        for (int i = 0; i < 3 && !stand.test(start); i++) start = start.below(); // (a mob mid-jump: its floor)
+        if (!stand.test(start)) start = from;
+        ArrayDeque<BlockPos> q = new ArrayDeque<>();
+        java.util.HashSet<Long> done = new java.util.HashSet<>();
+        q.add(start);
+        done.add(start.asLong());
+        int looked = 0;
+        int[][] sides = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        while (!q.isEmpty() && looked++ < REACH_BUDGET) {
+            BlockPos p = q.poll();
+            if (Math.abs(p.getX() - to.getX()) <= 1 && Math.abs(p.getZ() - to.getZ()) <= 1 && Math.abs(p.getY() - to.getY()) <= 1) return true;
+            for (int[] s : sides) {
+                BlockPos side = p.offset(s[0], 0, s[1]);
+                if (side.getX() < minX || side.getX() > maxX || side.getZ() < minZ || side.getZ() > maxZ) continue;
+                BlockPos next = null;
+                if (stand.test(side)) next = side;                                                    // (level)
+                else if (free.test(p.above(2)) && stand.test(side.above())) next = side.above();      // (a step up)
+                else if (free.test(side) && free.test(side.above()))                                  // (a drop, up to 3)
+                    for (int dy = 1; dy <= 3 && next == null; dy++) {
+                        BlockPos down = side.below(dy);
+                        if (stand.test(down)) next = down;
+                        else if (!free.test(down)) break;
+                    }
+                if (next == null || next.getY() < minY || next.getY() > maxY || !done.add(next.asLong())) continue;
+                q.add(next);
+            }
+        }
+        return false;
     }
 
     /** How close this hostile may come before you run. */
