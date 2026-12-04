@@ -730,6 +730,16 @@ public final class BuildPlacer {
                 MeatFinder.command("meat");
                 return 1;
             })));
+        // /mine log -- see mineLogs() (added to Baritone's /mine like /find meat: "log" / "logs" win over its block names)
+        dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("mine")
+            .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("log").executes(ctx -> {
+                mineLogs();
+                return 1;
+            }))
+            .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("logs").executes(ctx -> {
+                mineLogs();
+                return 1;
+            })));
         // /ground clear -- see groundClear()
         dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("ground")
             .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("clear").executes(ctx -> {
@@ -744,6 +754,23 @@ public final class BuildPlacer {
                     setCommand(com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "block"));
                     return 1;
                 })));
+    }
+
+    /**
+     * /mine log (user 2026-12-03: "add a command like /mine log, this doesnt matter which log type, it mines any log
+     * nearby"): Baritone's mine process handed EVERY block in the logs tag -- every wood's log, wood and stripped forms,
+     * the nether stems -- so it takes the nearest of any kind, then the next, until /stop. Baritone's own /mine oak_log
+     * etc. still work.
+     */
+    private static void mineLogs() {
+        if (mc.player == null) return;
+        MeatFinder.stop(null);
+        CraftBot.stop(null);
+        java.util.List<net.minecraft.world.level.block.Block> logs = new java.util.ArrayList<>();
+        for (net.minecraft.world.level.block.Block b : net.minecraft.core.registries.BuiltInRegistries.BLOCK)
+            if (b.defaultBlockState().is(net.minecraft.tags.BlockTags.LOGS)) logs.add(b);
+        baritone.api.BaritoneAPI.getProvider().getPrimaryBaritone().getMineProcess().mine(logs.toArray(new net.minecraft.world.level.block.Block[0]));
+        ChatUtils.info("%s", "Mine: mining every log nearby (" + logs.size() + " kinds) -- /stop to end.");
     }
 
     /**
