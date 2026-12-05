@@ -49,6 +49,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientPacketListener.class)
 public abstract class ClientPacketListenerMixin extends ClientCommonPacketListenerImpl {
+    // BitClient: no "Chat messages can't be verified" toast on servers that don't enforce secure chat (user 2026-12-04:
+    // "can you block this pop up") -- the only toast handleLogin adds
+    @com.llamalad7.mixinextras.injector.v2.WrapWithCondition(method = "handleLogin", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/client/gui/components/toasts/ToastManager;addToast(Lnet/minecraft/client/gui/components/toasts/Toast;)V"))
+    private boolean bitclient$noUnsecureChatToast(net.minecraft.client.gui.components.toasts.ToastManager manager, net.minecraft.client.gui.components.toasts.Toast toast) {
+        return false;
+    }
+
     @Shadow
     private ClientLevel level;
 

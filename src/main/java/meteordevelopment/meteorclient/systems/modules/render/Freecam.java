@@ -61,7 +61,7 @@ public class Freecam extends Module {
 
     private final Setting<Double> speedScrollSensitivity = sgGeneral.add(new DoubleSetting.Builder()
         .name("speed-scroll-sensitivity")
-        .description("Allows you to change speed value using scroll wheel. 0 to disable.")
+        .description("How much the scroll wheel changes your freecam speed (0 = the normal 1).")
         .defaultValue(0)
         .min(0)
         .sliderMax(2)
@@ -426,14 +426,16 @@ public class Freecam extends Module {
         return true;
     }
 
-    @EventHandler(priority = EventPriority.LOW)
+    // BitClient (user 2026-12-04: "when im in freecam ... let me adjust the speed of the camera with the scroll wheel, and
+    // leave my inventory alone"): in freecam the wheel ALWAYS sets the camera's speed (25% a notch, 0.1..50) and never
+    // reaches the hotbar -- first in line (HIGHEST), and on even with the sensitivity setting at 0 (then 1).
+    @EventHandler(priority = EventPriority.HIGHEST)
     private void onMouseScroll(MouseScrollEvent event) {
-        if (speedScrollSensitivity.get() > 0 && mc.gui.screen() == null) {
-            speedValue += event.value * 0.25 * (speedScrollSensitivity.get() * speedValue);
-            if (speedValue < 0.1) speedValue = 0.1;
-
-            event.cancel();
-        }
+        if (mc.gui.screen() != null) return;
+        double sens = speedScrollSensitivity.get() > 0 ? speedScrollSensitivity.get() : 1.0;
+        speedValue += event.value * 0.25 * (sens * speedValue);
+        speedValue = Math.max(0.1, Math.min(50, speedValue));
+        event.cancel();
     }
 
     @EventHandler

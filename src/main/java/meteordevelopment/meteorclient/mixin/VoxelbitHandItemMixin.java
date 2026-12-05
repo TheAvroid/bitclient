@@ -38,7 +38,7 @@ public abstract class VoxelbitHandItemMixin {
     /** Minecraft's item swing: off -- the voxelbit one goes on where the item is drawn (below). */
     @Inject(method = "swingArm", at = @At("HEAD"), cancellable = true)
     private void bitclient$noVanillaSwing(float animation, PoseStack poseStack, int invert, HumanoidArm arm, CallbackInfo ci) {
-        ci.cancel();
+        if (VoxelbitSwing.ON) ci.cancel();
     }
 
     @WrapOperation(method = "submitArmWithItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/item/ItemStackRenderState;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;III)V"))
@@ -47,7 +47,7 @@ public abstract class VoxelbitHandItemMixin {
                                         @Local(argsOnly = true, name = "attack") float attack) {
         boolean left = (hand == InteractionHand.MAIN_HAND) == (net.minecraft.client.Minecraft.getInstance().options.mainHand().get() == HumanoidArm.LEFT);
         poseStack.pushPose();
-        if (hand == InteractionHand.MAIN_HAND) {
+        if (hand == InteractionHand.MAIN_HAND && VoxelbitSwing.ON) {
             VoxelbitSwing.observe(attack);
             VoxelbitSwing.apply(poseStack, left ? -1 : 1, 0.56f);
         }
@@ -60,6 +60,10 @@ public abstract class VoxelbitHandItemMixin {
     @WrapOperation(method = "submitArmWithItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/FirstPersonHandsAndItemsRenderer;renderPlayerArm(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;IFFLnet/minecraft/world/entity/HumanoidArm;Lnet/minecraft/client/renderer/state/level/PlayerRenderState;)V"))
     private void bitclient$voxelbitArm(FirstPersonHandsAndItemsRenderer self, PoseStack poseStack, SubmitNodeCollector collector, int light, float inverseArmHeight,
                                        float attack, HumanoidArm arm, PlayerRenderState playerState, Operation<Void> original) {
+        if (!VoxelbitSwing.ON) { // (Minecraft's punch, as it was)
+            original.call(self, poseStack, collector, light, inverseArmHeight, attack, arm, playerState);
+            return;
+        }
         VoxelbitSwing.observe(attack);
         int invert = arm == HumanoidArm.LEFT ? -1 : 1;
         float px = invert * 0.64f, py = -0.6f - 0.6f * inverseArmHeight, pz = -0.72f; // (where renderPlayerArm puts the hand)

@@ -157,8 +157,10 @@ public class MeteorClient implements ClientModInitializer {
         if (mc.player != null) meteordevelopment.meteorclient.voxel.BaritoneBits.tick();   // Baritone: safer defaults once, speed for the ETA
         meteordevelopment.meteorclient.voxel.CraftBot.tick();                                // /craft pickaxe -- the bot makes it from scratch
         meteordevelopment.meteorclient.voxel.CaveFullbright.tick();                          // Fullbright on in caves, off out of them
+        meteordevelopment.meteorclient.voxel.TunnelMining.tick();                           // /mine underground: straight tunnels + shafts only
         meteordevelopment.meteorclient.voxel.VeinFinish.tick();                            // /mine finishes the whole vein before moving on
         meteordevelopment.meteorclient.voxel.MobGuard.tick();                              // every Baritone walk keeps clear of hostile mobs (before the hunt: it waits on this)
+        meteordevelopment.meteorclient.voxel.TopClimb.tick();                               // /top -- builds straight up (jump, place, dig over the head)
         meteordevelopment.meteorclient.voxel.MeatFinder.tick();                              // /find meat -- the bot walks you to the nearest food animal
         if (mc.player != null) meteordevelopment.meteorclient.voxel.BuildPlacer.stickTick();   // Litematica tool HUD off; stick put away -> selection cleared
 
@@ -439,8 +441,33 @@ public class MeteorClient implements ClientModInitializer {
         });
     }
 
+    // LEFT ALT = /stop (BuildPlacer.stopKey): a TAP -- pressed and let go inside 0.5 s with nothing else pressed between, the
+    // game still focused and no screen open -- so Alt+Tab (focus gone before the release) and Litematica's Alt combos don't stop.
+    private static long altDownAt;
+    private static boolean altClean;
+
+    @EventHandler
+    private void onAltMouse(meteordevelopment.meteorclient.events.meteor.MouseClickEvent event) {
+        altClean = false;
+    }
+
+    @EventHandler
+    private void onAltScroll(meteordevelopment.meteorclient.events.meteor.MouseScrollEvent event) {
+        altClean = false;
+    }
+
     @EventHandler
     private void onKey(KeyInputEvent event) {
+        if (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_LALT) {
+            if (event.action == KeyAction.Press) {
+                altDownAt = System.currentTimeMillis();
+                altClean = mc.gui.screen() == null && mc.level != null;
+            } else if (event.action == KeyAction.Release) {
+                if (altClean && System.currentTimeMillis() - altDownAt < 500 && mc.isWindowActive() && mc.gui.screen() == null)
+                    meteordevelopment.meteorclient.voxel.BuildPlacer.stopKey();
+                altClean = false;
+            }
+        } else if (event.action == KeyAction.Press) altClean = false;
         if (event.action == KeyAction.Press && KeyBinds.OPEN_GUI.matches(event.input)) {
             toggleGui();
         }

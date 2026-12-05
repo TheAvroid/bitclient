@@ -26,14 +26,16 @@ import java.nio.ByteBuffer;
  *     in-game ring round the crosshair (VoxelbitCrosshair).
  */
 public final class VoxelbitCursor {
-    private static final int SIZE = 48, HOT = 24, SS = 4;
-    private static final float RADIUS = 15f, LINE = 3.75f, CLICK_IN = 18.75f, CLICK_OUT = 22.5f;
-    /** Click-fade steps (cursor images); [0] is the plain ring. */
+    // (68 px: room for the LED ring's halo, 32.5 px out -- VoxelbitLedRing; the hot spot stays the middle)
+    private static final int SIZE = VoxelbitLedRing.side(1f), HOT = SIZE / 2, SS = 4;
+    private static final float RADIUS = 15f, LINE = 3.75f;
+    /** Click-fade steps (cursor images); step 0 is the plain ring. */
     private static final int FRAMES = 8;
+    /** THE LED RING TURNS (user 2026-12-04: the website's LED, not the lime): this many images round one turn (16 a second). */
+    private static final int ROT = 64;
 
-    private static final long[] cursors = new long[FRAMES + 1];
-    private static final ByteBuffer[] pixels = new ByteBuffer[FRAMES + 1]; // kept alive with their surfaces
-    private static final SDL_Surface[] surfaces = new SDL_Surface[FRAMES + 1];
+    private static final java.util.Map<Integer, Long> cursors = new java.util.HashMap<>();
+    private static final java.util.List<Object> keep = new java.util.ArrayList<>(); // (pixels + surfaces kept alive with their cursors)
     private static boolean failed, appliedOnce, wasDown, wasRight;
     private static long clickNanos = -1;
     private static int shownFrame = -1;
@@ -42,12 +44,13 @@ public final class VoxelbitCursor {
 
     /** The plain ring cursor (made on first use), or 0 if SDL could not make it. Main thread only. */
     public static long get() {
-        return frame(0);
+        return frame(0, 0);
     }
 
     /** The cursor to show now: the plain ring, or a step of the click fade. */
     public static long current() {
-        long c = frame(fadeStep());
+        int k = fadeStep();
+        long c = frame(k, k == 0 ? 0 : rotStep());
         return c != 0 ? c : get();
     }
 
@@ -80,50 +83,65 @@ public final class VoxelbitCursor {
         wasRight = right;
 
         if (mc.mouseHandler.isMouseGrabbed() || failed) { shownFrame = -1; return; } // (in game the crosshair has the ring)
-        int k = fadeStep();
-        if (k != shownFrame) {
-            long c = frame(k);
+        int k = fadeStep(), key = k * ROT + (k == 0 ? 0 : rotStep());
+        if (key != shownFrame) {
+            long c = frame(k, key % ROT);
             if (c != 0) SDLMouse.SDL_SetCursor(c);
-            shownFrame = k;
+            shownFrame = key;
         }
     }
 
-    private static long frame(int k) {
-        if (failed) return 0;
-        if (cursors[k] != 0) return cursors[k];
+    private static int rotStep() {
+        return (int) (VoxelbitLedRing.turn() * ROT) % ROT;
+    }
 
-        // Fade step k (1..FRAMES): the orange ring at alpha 1 - (k-1)/FRAMES; step 0 = none.
+    private static long frame(int k, int r) {
+        if (failed) return 0;
+        int key = k * ROT + r;
+        Long have = cursors.get(key);
+        if (have != null) return have;
+
+        // Fade step k (1..FRAMES): the LED ring at alpha 1 - (k-1)/FRAMES, turned r/ROT; step 0 = none.
         float lime = k == 0 ? 0 : 1f - (k - 1f) / FRAMES;
+        double turn = r / (double) ROT;
         ByteBuffer px = MemoryUtil.memAlloc(SIZE * SIZE * 4);
         for (int y = 0; y < SIZE; y++) {
             for (int x = 0; x < SIZE; x++) {
-                int ring = 0, outer = 0;
+                int ring = 0;
                 for (int sy = 0; sy < SS; sy++) {
                     for (int sx = 0; sx < SS; sx++) {
                         float dx = x + (sx + 0.5f) / SS - HOT, dy = y + (sy + 0.5f) / SS - HOT;
                         float d = (float) Math.sqrt(dx * dx + dy * dy);
                         if (d <= RADIUS && d >= RADIUS - LINE) ring++;
-                        else if (d >= CLICK_IN && d <= CLICK_OUT) outer++;
                     }
                 }
-                float aw = ring / (float) (SS * SS), ag = outer / (float) (SS * SS) * lime;
+                float aw = ring / (float) (SS * SS);
+                int led = k == 0 ? 0 : VoxelbitLedRing.pixel(x, y, SIZE, 1f, turn, lime);
+                float al = (led >>> 24) / 255f;
+                // the white ring over the LED (its halo runs under it), RGBA straight alpha
+                float a = aw + al * (1 - aw);
                 int i = (y * SIZE + x) * 4;
-                if (aw >= ag) {
-                    px.put(i, (byte) 255).put(i + 1, (byte) 255).put(i + 2, (byte) 255).put(i + 3, (byte) Math.round(aw * 255));
-                } else { // RGBA, straight alpha
-                    px.put(i, (byte) VoxelbitCrosshair.RING_R).put(i + 1, (byte) VoxelbitCrosshair.RING_G).put(i + 2, (byte) VoxelbitCrosshair.RING_B)
-                        .put(i + 3, (byte) Math.round(ag * 255));
+                if (a <= 0) {
+                    px.put(i, (byte) 0).put(i + 1, (byte) 0).put(i + 2, (byte) 0).put(i + 3, (byte) 0);
+                } else {
+                    float wl = al * (1 - aw);
+                    px.put(i, (byte) Math.round((255 * aw + ((led >> 16) & 255) * wl) / a))
+                        .put(i + 1, (byte) Math.round((255 * aw + ((led >> 8) & 255) * wl) / a))
+                        .put(i + 2, (byte) Math.round((255 * aw + (led & 255) * wl) / a))
+                        .put(i + 3, (byte) Math.round(a * 255));
                 }
             }
         }
-        pixels[k] = px;
-        surfaces[k] = SDLSurface.SDL_CreateSurfaceFrom(SIZE, SIZE, SDLPixels.SDL_PIXELFORMAT_RGBA32, px, SIZE * 4);
-        if (surfaces[k] != null) cursors[k] = SDLMouse.SDL_CreateColorCursor(surfaces[k], HOT, HOT);
-        if (cursors[k] == 0 && k == 0) {
+        SDL_Surface surface = SDLSurface.SDL_CreateSurfaceFrom(SIZE, SIZE, SDLPixels.SDL_PIXELFORMAT_RGBA32, px, SIZE * 4);
+        long cur = surface != null ? SDLMouse.SDL_CreateColorCursor(surface, HOT, HOT) : 0;
+        keep.add(px);
+        if (surface != null) keep.add(surface);
+        if (cur == 0 && k == 0) {
             failed = true;
             MeteorClient.LOG.warn("BitClient: could not create the ring cursor; keeping the system pointer");
         }
-        return cursors[k];
+        cursors.put(key, cur);
+        return cur;
     }
 
     /** Puts the ring up now (the first pointer Minecraft shows never goes through CursorType.select). */

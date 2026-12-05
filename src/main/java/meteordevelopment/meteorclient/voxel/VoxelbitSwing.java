@@ -25,6 +25,10 @@ import com.mojang.math.Axis;
 public final class VoxelbitSwing {
     private VoxelbitSwing() {}
 
+    /** OFF since 2026-12-04 (user: "can you restore the mining speed animation"): Minecraft's own swing again -- it keeps
+     *  time with how fast you mine (Haste, Mining Fatigue). true = the voxelbit chop below. */
+    public static final boolean ON = false;
+
     private static final double SWING_MS = 570.0;
     /** voxelbit's pose is in 10 cm voxels; Minecraft's hand sits ~0.72 out where voxelbit's tool sits 8.7 voxels out. */
     private static final float VOX = 0.083f;

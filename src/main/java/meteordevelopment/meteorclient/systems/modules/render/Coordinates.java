@@ -22,6 +22,7 @@ import net.minecraft.util.Mth;
  *     the eight points), N E S W large and the four between small, N in voxelbit's red (255,64,64), the ends fading;
  *   - under it the COORDINATES "x  y  z" (the block your feet are in), light grey;
  *   - everything with voxelbit's SOFT shadow: nine faint copies round a small drop.
+ *   - INVERTING like voxelbit's (2026-12-04): the ticks and every letter but the red N are the inverse of what is under them.
  * Sizes follow the screen height like voxelbit's (its U = height / 1080).
  */
 public class Coordinates extends Module {
@@ -68,18 +69,21 @@ public class Coordinates extends Module {
                 double x = cx + off / ARC * halfW;
                 double a = fade(off);
 
+                // INVERTING, as voxelbit's (ui/compass.h + Compass.ps.slang, user 2026-12-04: "make it match voxelbits
+                // compass"): every tick and letter but the N is the inverse of what is under it -- the crosshair's blend --
+                // at voxelbit's strengths; the N stays the switches' red with its soft shadow
                 if (b % 45 == 0) {
                     int k = b / 45;
                     boolean card = k % 2 == 0;
-                    if (k == 0) color.set(255, 64, 64, (int) (255 * a));
-                    else color.set(238, 240, 244, (int) (255 * (card ? 0.95 : 0.7) * a));
-                    label(r, POINTS[k], x, card ? labY : labY + 5 * u, (card ? 22 : 15) * u, a);
-                    color.set(238, 240, 244, (int) (255 * 0.8 * a));
-                    r.quad(Math.floor(x - lw / 2), tickB - 5 * u, lw, 5 * u, color);
+                    double top = card ? labY : labY + 5 * u, px = (card ? 22 : 15) * u;
+                    if (k == 0 || !invertLabel(event.graphics, POINTS[k], x, top, px, (card ? 0.95 : 0.7) * a)) {
+                        if (k == 0) color.set(255, 64, 64, (int) (255 * a));
+                        else color.set(238, 240, 244, (int) (255 * (card ? 0.95 : 0.7) * a));
+                        label(r, POINTS[k], x, top, px, a);
+                    }
+                    invertTick(event.graphics, x, tickB, lw, 5 * u, 0.8 * a);
                 } else {
-                    double h = (b % 15 == 0 ? 6 : 3) * u;
-                    color.set(238, 240, 244, (int) (255 * (b % 15 == 0 ? 0.6 : 0.3) * a));
-                    r.quad(Math.floor(x - lw / 2), tickB - h, lw, h, color);
+                    invertTick(event.graphics, x, tickB, lw, (b % 15 == 0 ? 6 : 3) * u, (b % 15 == 0 ? 0.6 : 0.3) * a);
                 }
             }
             y = tickB + 10 * u;
@@ -95,6 +99,91 @@ public class Coordinates extends Module {
         r.text(where, tx, Math.floor(y), color, false, scale);
 
         r.end();
+    }
+
+    /** A tick that inverts what is under it, `a` of the way (voxelbit's tick quad). */
+    private static void invertTick(net.minecraft.client.gui.GuiGraphicsExtractor g, double x, double bottom, double lw, double h, double a) {
+        int x0 = (int) Math.floor(x - lw / 2), y1 = (int) Math.round(bottom), y0 = (int) Math.round(bottom - h);
+        int v = (int) Math.round(255 * Mth.clamp(a, 0, 1));
+        if (v <= 0) return;
+        g.fill(net.minecraft.client.renderer.RenderPipelines.GUI_INVERT, x0, y0, x0 + (int) lw, y1, net.minecraft.util.ARGB.color(255, v, v, v));
+    }
+
+    /**
+     * A compass word that inverts what is under it, `a` of the way: voxelbit's Jost at ImGui's size (px = ascent - descent),
+     * tracked 0.26 px a px after each letter as voxelbit's big Jost face, CENTRED ON ITS INK over x. Each word is drawn once
+     * into an image (coverage as grey, for the crosshair's blend) and kept. False if it could not be made.
+     */
+    private static boolean invertLabel(net.minecraft.client.gui.GuiGraphicsExtractor g, String text, double x, double top, double px, double a) {
+        Label l = labelImage(text, (int) Math.round(px));
+        if (l == null) return false;
+        int v = (int) Math.round(255 * Mth.clamp(a, 0, 1));
+        if (v <= 0) return true;
+        int lx = (int) Math.floor(x - l.inkMid + 0.5), ly = (int) Math.floor(top) - PAD;
+        g.blit(net.minecraft.client.renderer.RenderPipelines.CROSSHAIR, l.id, lx, ly, 0f, 0f, l.w, l.h, l.w, l.h, l.w, l.h,
+            net.minecraft.util.ARGB.color(255, v, v, v));
+        return true;
+    }
+
+    private record Label(net.minecraft.resources.Identifier id, int w, int h, double inkMid) {}
+
+    private static final int PAD = 2;
+    private static final java.util.Map<String, Label> LABELS = new java.util.HashMap<>();
+    private static java.awt.Font jost;
+    private static boolean jostFailed;
+
+    private static Label labelImage(String text, int px) {
+        String key = text + "@" + px;
+        if (LABELS.containsKey(key)) return LABELS.get(key);
+        Label out = null;
+        try {
+            if (jost == null && !jostFailed) {
+                try (var in = Coordinates.class.getResourceAsStream("/assets/bitclient/fonts/Jost Medium.ttf")) {
+                    jost = java.awt.Font.createFont(java.awt.Font.TRUETYPE_FONT, in);
+                } catch (Throwable t) {
+                    jostFailed = true;
+                    meteordevelopment.meteorclient.MeteorClient.LOG.warn("BitClient compass: Jost not loaded", t);
+                }
+            }
+            if (jost != null) {
+                var frc = new java.awt.font.FontRenderContext(null, true, true);
+                var lm100 = jost.deriveFont(100f).getLineMetrics("NESW", frc);
+                java.awt.Font f = jost.deriveFont(px * 100f / (lm100.getAscent() + lm100.getDescent()));
+                var lm = f.getLineMetrics("NESW", frc);
+                double extra = 0.26 * px, pen = 0;
+                double[] at = new double[text.length()];
+                for (int i = 0; i < text.length(); i++) {
+                    at[i] = pen;
+                    pen += f.getStringBounds(String.valueOf(text.charAt(i)), frc).getWidth() + extra;
+                }
+                int w = (int) Math.ceil(pen) + 2 * PAD, h = (int) Math.ceil(lm.getAscent() + lm.getDescent()) + 2 * PAD;
+                var img = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+                var g2 = img.createGraphics();
+                g2.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(java.awt.RenderingHints.KEY_FRACTIONALMETRICS, java.awt.RenderingHints.VALUE_FRACTIONALMETRICS_ON);
+                g2.setFont(f);
+                g2.setColor(java.awt.Color.WHITE);
+                for (int i = 0; i < text.length(); i++) g2.drawString(String.valueOf(text.charAt(i)), (float) (PAD + at[i]), (float) (PAD + lm.getAscent()));
+                g2.dispose();
+                com.mojang.blaze3d.platform.NativeImage ni = new com.mojang.blaze3d.platform.NativeImage(w, h, false);
+                int ink0 = Integer.MAX_VALUE, ink1 = -1;
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++) {
+                        int c = (img.getRGB(x, y) >>> 24) & 255;
+                        if (c > 8) { ink0 = Math.min(ink0, x); ink1 = Math.max(ink1, x); }
+                        ni.setPixel(x, y, (c << 24) | (c << 16) | (c << 8) | c);   // (grey = coverage: the invert blend reads the colour)
+                    }
+                if (ink1 < 0) { ink0 = 0; ink1 = w - 1; }
+                var id = meteordevelopment.meteorclient.MeteorClient.identifier("hud/compass_" + text.toLowerCase(java.util.Locale.ROOT) + "_" + px);
+                net.minecraft.client.Minecraft.getInstance().getTextureManager().register(id, new net.minecraft.client.renderer.texture.DynamicTexture(() -> "BitClient compass " + key, ni));
+                out = new Label(id, w, h, (ink0 + ink1 + 1) / 2.0);
+            }
+        } catch (Throwable t) {
+            meteordevelopment.meteorclient.MeteorClient.LOG.warn("BitClient compass: label {} failed", key, t);
+        }
+        LABELS.put(key, out);
+        return out;
     }
 
     /** A label centred on x, its glyphs about {@code px} tall, with the soft shadow. */

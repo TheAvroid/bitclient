@@ -30,6 +30,14 @@ public abstract class VoxelbitServerEntryMixin {
         return !(path.endsWith("/join") || path.endsWith("/join_highlighted"));
     }
 
+    // NO SERVER NAME (user 2026-12-04: "remove the minecraft server text and only keep the servers motd on the multiplayer
+    // list"): the name ("Minecraft Server" by default) is the method's only String text() call -- the MOTD lines are
+    // FormattedCharSequence, the player count a Component -- so only it is dropped.
+    @WrapWithCondition(method = "extractContent", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Ljava/lang/String;III)V"))
+    private boolean bitclient$noServerName(GuiGraphicsExtractor graphics, net.minecraft.client.gui.Font font, String str, int x, int y, int color) {
+        return false;
+    }
+
     // PLAYER COUNT + SIGNAL BARS CENTRED in the pill (user 2026-12-04: "make this centered in the pill like the anarchy survival
     // text"): vanilla draws them on the name's line (count at y + 1, bars at y); both go down 11 -- level with the MOTD line
     // (y + 12), the pill's middle. getContentY() calls 3..8 of extractContent: the bars, the count, and the two hover boxes

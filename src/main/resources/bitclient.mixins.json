@@ -168,7 +168,6 @@
     "PlayerInfoMixin",
     "PlayerMixin",
     "PlayerTabOverlayMixin",
-    "PowderSnowBlockMixin",
     "ProjectileInGroundAccessor",
     "ProjectileUtilMixin",
     "ReloadStateAccessor",

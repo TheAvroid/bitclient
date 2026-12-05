@@ -36,12 +36,86 @@ public final class TunnelMining {
 
     private TunnelMining() {}
 
+    // ---- STRAIGHT TUNNELS (user 2026-12-04: "when the bot is tunneling for ore, can you make the paths vertical and
+    // horizontal, vs diagonal or staggered"): while /mine runs, a move that starts UNDERGROUND (rock over the head) may
+    // only go straight along x or z on the level, or straight up / down -- no diagonal steps, no stair steps up or down
+    // (AStarPathFinderMixin rules the rest out at Baritone's "impossible" cost). Up is a pillar (jump + place), down a
+    // dug hole. With no blocks to pillar with, stepping up stays allowed (straight ones only) so ore above is still got.
+    // On the surface nothing changes.
+    private static volatile boolean straight, canPillar, hookSeen;
+    private static final java.lang.invoke.VarHandle RX, RY, RZ, RCOST;
+    static {
+        java.lang.invoke.VarHandle x = null, y = null, z = null, c = null;
+        try {
+            var l = java.lang.invoke.MethodHandles.lookup();
+            Class<?> k = baritone.utils.pathing.MutableMoveResult.class;
+            x = l.findVarHandle(k, "a", int.class);
+            y = l.findVarHandle(k, "b", int.class);
+            z = l.findVarHandle(k, "c", int.class);
+            c = l.findVarHandle(k, "a", double.class);
+        } catch (Throwable t) {
+            MeteorClient.LOG.warn("BitClient: straight tunnels off -- Baritone's move result not found", t);
+        }
+        RX = x; RY = y; RZ = z; RCOST = c;
+    }
+    private static final ThreadLocal<Object[]> LAST_CHUNK = ThreadLocal.withInitial(() -> new Object[]{Integer.MIN_VALUE, Integer.MIN_VALUE, null});
+
+    /** Every client tick (MeteorClient): is /mine running, and are there blocks to pillar up with. */
+    public static void tick() {
+        try {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null) { straight = false; return; }
+            // (not while felling trees -- user 12-04 "get the whole tree": leaves and logs overhead are not rock, and the
+            // rule kept the bot from stepping round and up through a tree)
+            straight = BaritoneAPI.getProvider().getPrimaryBaritone().getMineProcess().isActive() && !VeinFinish.miningLogsNow();
+            if (straight) {
+                var throwaway = BaritoneAPI.getSettings().acceptableThrowawayItems.value;
+                boolean any = false;
+                for (int i = 0; i < 36 && !any; i++) any = throwaway.contains(mc.player.getInventory().getItem(i).getItem());
+                canPillar = any;
+            }
+        } catch (Throwable t) {
+            straight = false;
+        }
+    }
+
+    /** After Baritone has priced a move from (x, y, z) (on its pathing thread): out, if it is not straight underground. */
+    public static void straightOnly(int x, int y, int z, baritone.utils.pathing.MutableMoveResult res) {
+        if (!hookSeen) { hookSeen = true; MeteorClient.LOG.info("BitClient: straight-tunnel rule live in Baritone's pathfinder"); }
+        if (!straight || RCOST == null) return;
+        double cost = (double) RCOST.get(res);
+        if (cost >= 1_000_000) return;
+        int dx = (int) RX.get(res) - x, dy = (int) RY.get(res) - y, dz = (int) RZ.get(res) - z;
+        boolean vertical = dx == 0 && dz == 0, level = dy == 0 && (dx == 0 || dz == 0);
+        if (vertical || level) return;
+        if (!canPillar && dy > 0 && (dx == 0 || dz == 0)) return;   // (no blocks: a straight step up is the only way up)
+        if (!underground(x, y, z)) return;
+        RCOST.set(res, 1_000_000.0);
+    }
+
+    /** Rock (anything motion-blocking) somewhere over the head at (x, y, z). Loaded chunks only; unknown = not. */
+    private static boolean underground(int x, int y, int z) {
+        Minecraft mc = Minecraft.getInstance();
+        var level = mc.level;
+        if (level == null) return false;
+        Object[] last = LAST_CHUNK.get();
+        int cx = x >> 4, cz = z >> 4;
+        LevelChunk chunk;
+        if ((int) last[0] == cx && (int) last[1] == cz) chunk = (LevelChunk) last[2];
+        else {
+            chunk = level.getChunkSource().getChunk(cx, cz, false);
+            last[0] = cx; last[1] = cz; last[2] = chunk;
+        }
+        if (chunk == null) return false;
+        return chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15) > y + 2;
+    }
+
     public static void apply(Long2DoubleOpenHashMap fav) {
         try {
             Minecraft mc = Minecraft.getInstance();
             if (mc.level == null || !mc.isSameThread()) return;
             IBaritone b = BaritoneAPI.getProvider().getPrimaryBaritone();
-            if (!b.getMineProcess().isActive()) return;
+            if (!b.getMineProcess().isActive() || VeinFinish.miningLogsNow()) return;   // (no tunnel plan while felling trees)
             long t0 = System.nanoTime();
             // the plan starts at the end of the path being walked (planning ahead) or at your feet
             var cur = b.getPathingBehavior().getCurrent();

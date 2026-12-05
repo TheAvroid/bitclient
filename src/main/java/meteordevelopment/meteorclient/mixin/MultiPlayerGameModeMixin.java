@@ -14,7 +14,6 @@ import meteordevelopment.meteorclient.events.entity.player.*;
 import meteordevelopment.meteorclient.mixininterface.IMultiPlayerGameMode;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.player.BreakDelay;
-import meteordevelopment.meteorclient.systems.modules.player.SpeedMine;
 import meteordevelopment.meteorclient.utils.world.BlockUtils;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
@@ -77,19 +76,13 @@ public abstract class MultiPlayerGameModeMixin implements IMultiPlayerGameMode {
     @Inject(method = "startDestroyBlock", at = @At("HEAD"), cancellable = true)
     private void onStartDestroyBlock(BlockPos pos, Direction direction, CallbackInfoReturnable<Boolean> cir) {
         if (MeteorClient.EVENT_BUS.post(StartBreakingBlockEvent.get(pos, direction)).isCancelled()) cir.cancel();
-        else {
-            SpeedMine sm = Modules.get().get(SpeedMine.class);
-            BlockState state = mc.level.getBlockState(pos);
+        // (SpeedMine's instamine was here -- the module is gone, user 2026-12-04: "remove speedmine from the modules")
+    }
 
-            if (!sm.instamine() || !sm.filter(state.getBlock())) return;
-
-            if (state.getDestroyProgress(mc.player, mc.level, pos) > 0.5f) {
-                destroyBlock(pos);
-                startPrediction(mc.level, sequence -> new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, pos, direction, sequence));
-                startPrediction(mc.level, sequence -> new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK, pos, direction, sequence));
-                cir.setReturnValue(true);
-            }
-        }
+    // AUTO SHIELD (systems/modules/combat/AutoShield): the shield it raised stays up though the use key is not held
+    @Inject(method = "releaseUsingItem", at = @At("HEAD"), cancellable = true)
+    private void bitclient$autoShieldKeepUp(Player player, CallbackInfo ci) {
+        if (meteordevelopment.meteorclient.systems.modules.combat.AutoShield.keepUp()) ci.cancel();
     }
 
     @Inject(method = "useItemOn", at = @At("HEAD"), cancellable = true)

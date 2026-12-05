@@ -10,7 +10,6 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import meteordevelopment.meteorclient.systems.modules.movement.NoFall;
 import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
@@ -39,10 +38,6 @@ public class DamageCommand extends Command {
     }
 
     private void damagePlayer(int amount) {
-        boolean noFall = Modules.get().isActive(NoFall.class);
-        if (noFall) Modules.get().get(NoFall.class).toggle();
-
-
         Vec3 pos = mc.player.position();
 
         for (int i = 0; i < 80; i++) {
@@ -52,7 +47,6 @@ public class DamageCommand extends Command {
 
         sendPositionPacket(pos.x, pos.y, pos.z, true);
 
-        if (noFall) Modules.get().get(NoFall.class).toggle();
     }
 
     private void sendPositionPacket(double x, double y, double z, boolean onGround) {

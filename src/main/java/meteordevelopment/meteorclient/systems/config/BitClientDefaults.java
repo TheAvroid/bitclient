@@ -44,8 +44,8 @@ public final class BitClientDefaults {
     @SuppressWarnings("unchecked")
     public static void applyOnce() {
         // Once per game run (a system property, so a live code swap of this method still runs its new steps once).
-        if (System.getProperty("bitclient.defaults.v3") != null) return; // (v3 12-04: step 4 added -- runs once in the live game after the swap)
-        System.setProperty("bitclient.defaults.v3", "1");
+        if (System.getProperty("bitclient.defaults.v4") != null) return; // (v4 12-04: step 5 added -- runs once in the live game after the swap)
+        System.setProperty("bitclient.defaults.v4", "1");
         checked = true;
 
         // -- step 1 --------------------------------------------------------------------------------------------------
@@ -159,6 +159,21 @@ public final class BitClientDefaults {
                 MeteorClient.LOG.warn("BitClient defaults: could not write {}", marker4, e);
             }
             MeteorClient.LOG.info("BitClient defaults 4 applied (no rain or snow: Weather Changer on at 0)");
+        }
+
+        // -- step 5 (user 2026-12-04: "can you make the shield raise when in proximity of a hostile") --------------------
+        // Auto Shield on: a shield in hand goes up while a hostile mob is within 5 blocks. Turn the module off to stop it.
+        File marker5 = new File(MeteorClient.FOLDER, ".bitclient-defaults-5");
+        if (!marker5.exists()) {
+            var shield = meteordevelopment.meteorclient.systems.modules.Modules.get().get(meteordevelopment.meteorclient.systems.modules.combat.AutoShield.class);
+            if (shield != null && !shield.isActive()) shield.toggle();
+            try {
+                MeteorClient.FOLDER.mkdirs();
+                marker5.createNewFile();
+            } catch (IOException e) {
+                MeteorClient.LOG.warn("BitClient defaults: could not write {}", marker5, e);
+            }
+            MeteorClient.LOG.info("BitClient defaults 5 applied (Auto Shield on)");
         }
     }
 

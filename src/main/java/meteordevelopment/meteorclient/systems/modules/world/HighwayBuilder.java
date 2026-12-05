@@ -21,7 +21,6 @@ import meteordevelopment.meteorclient.systems.modules.Categories;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.movement.Velocity;
-import meteordevelopment.meteorclient.systems.modules.movement.speed.Speed;
 import meteordevelopment.meteorclient.systems.modules.player.*;
 import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.entity.SortPriority;
@@ -504,8 +503,6 @@ public class HighwayBuilder extends Module {
 
         if (Modules.get().get(InstantRebreak.class).isActive())
             warning("It's recommended to disable the Instant Rebreak module and instead use the 'instantly-rebreak-echests' setting to avoid errors.");
-        if (Modules.get().get(Speed.class).isActive() && dir.diagonal)
-            warning("It's recommended to disable the Speed module to avoid misalignment on diagonals.");
         if (!Modules.get().get(Velocity.class).isActive())
             warning("It's recommended to enable the Velocity module to avoid misalignment (entity pushing, liquid movement).");
         if (!warned && Modules.get().get(NoGhostBlocks.class).isActive()) {
@@ -1891,7 +1888,7 @@ public class HighwayBuilder extends Module {
                     if (
                         BlockUtils.canBreak(pos.getBlockPos(), pos.getState())
                             && (mineBlocksToPlace || !b.blocksToPlace.get().contains(pos.getState().getBlock()))
-                            && !BlockUtils.canInstaBreak(pos.getBlockPos()) && (!Modules.get().get(SpeedMine.class).instamine() || pos.getState().getDestroyProgress(b.mc.player, b.mc.level, pos.getBlockPos()) <= 0.5)
+                            && !BlockUtils.canInstaBreak(pos.getBlockPos())
                             && (b.normalMining == null || !pos.getBlockPos().equals(b.normalMining.blockPos))
                             && (b.packetMining == null || !pos.getBlockPos().equals(b.packetMining.blockPos))
                     ) {

@@ -10,11 +10,9 @@ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.entity.player.ClipAtLedgeEvent;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import meteordevelopment.meteorclient.systems.modules.movement.Flight;
 import meteordevelopment.meteorclient.systems.modules.movement.NoSlow;
 import meteordevelopment.meteorclient.systems.modules.movement.Sprint;
 import meteordevelopment.meteorclient.systems.modules.player.Reach;
-import meteordevelopment.meteorclient.systems.modules.player.SpeedMine;
 import meteordevelopment.meteorclient.utils.world.BlockUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.EntityType;
@@ -60,28 +58,6 @@ public abstract class PlayerMixin extends LivingEntity {
         if (mc.getConnection() == null) cir.setReturnValue(false);
     }
 
-    @ModifyReturnValue(method = "getDestroySpeed", at = @At(value = "RETURN"))
-    public float onGetBlockBreakingSpeed(float breakSpeed, BlockState state) {
-        if (!level().isClientSide()) return breakSpeed;
-
-        SpeedMine speedMine = Modules.get().get(SpeedMine.class);
-        if (!speedMine.isActive() || speedMine.mode.get() != SpeedMine.Mode.Normal || !speedMine.filter(state.getBlock()))
-            return breakSpeed;
-
-        float breakSpeedMod = (float) (breakSpeed * speedMine.modifier.get());
-
-        if (mc.hitResult instanceof BlockHitResult bhr) {
-            BlockPos pos = bhr.getBlockPos();
-            if (speedMine.modifier.get() < 1 || (BlockUtils.canInstaBreak(pos, breakSpeed) == BlockUtils.canInstaBreak(pos, breakSpeedMod))) {
-                return breakSpeedMod;
-            } else {
-                return 0.9f / BlockUtils.calcBlockBreakingDelta2(pos, 1);
-            }
-        }
-
-        return breakSpeed;
-    }
-
     @ModifyReturnValue(method = "getSpeed", at = @At("RETURN"))
     private float onGetSpeed(float original) {
         if (!level().isClientSide()) return original;
@@ -95,14 +71,6 @@ public abstract class PlayerMixin extends LivingEntity {
         }
 
         return original;
-    }
-
-    @Inject(method = "getFlyingSpeed", at = @At("HEAD"), cancellable = true)
-    private void onGetFlyingSpeed(CallbackInfoReturnable<Float> cir) {
-        if (!level().isClientSide()) return;
-
-        float speed = Modules.get().get(Flight.class).getFlyingSpeed();
-        if (speed != -1) cir.setReturnValue(speed);
     }
 
     @WrapWithCondition(method = "causeExtraKnockback", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;setDeltaMovement(Lnet/minecraft/world/phys/Vec3;)V"))

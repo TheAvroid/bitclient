@@ -30,7 +30,6 @@ import meteordevelopment.meteorclient.systems.modules.misc.*;
 import meteordevelopment.meteorclient.systems.modules.misc.swarm.Swarm;
 import meteordevelopment.meteorclient.systems.modules.movement.*;
 import meteordevelopment.meteorclient.systems.modules.movement.elytrafly.ElytraFly;
-import meteordevelopment.meteorclient.systems.modules.movement.speed.Speed;
 import meteordevelopment.meteorclient.systems.modules.player.*;
 import meteordevelopment.meteorclient.systems.modules.render.*;
 import meteordevelopment.meteorclient.systems.modules.render.blockesp.BlockESP;
@@ -417,6 +416,7 @@ public class Modules extends System<Modules> {
         add(new AutoEXP());
         add(new AutoLog());
         add(new AutoTotem());
+        add(new AutoShield());
         add(new AutoTrap());
         add(new AutoWeapon());
         add(new AutoWeb());
@@ -466,28 +466,20 @@ public class Modules extends System<Modules> {
         add(new PotionSaver());
         add(new Reach());
         add(new Rotation());
-        add(new SpeedMine());
     }
 
     private void initMovement() {
-        add(new AirJump());
         add(new Anchor());
         add(new AntiVoid());
-        add(new AutoJump());
         add(new AutoWalk());
         add(new AutoWasp());
         add(new Blink());
-        add(new ClickTP());
         add(new ElytraBoost());
         add(new ElytraFly());
         add(new EntityControl());
         add(new FastClimb());
-        add(new Flight());
         add(new GUIMove());
         add(new HighJump());
-        add(new Jesus());
-        add(new LongJump());
-        add(new NoFall());
         add(new NoSlow());
         add(new Parkour());
         add(new ReverseStep());
@@ -495,7 +487,6 @@ public class Modules extends System<Modules> {
         add(new Scaffold());
         add(new Slippy());
         add(new Sneak());
-        add(new Speed());
         add(new Spider());
         add(new Sprint());
         add(new Step());
@@ -527,6 +518,7 @@ public class Modules extends System<Modules> {
         add(new ItemHighlight());
         add(new LightOverlay());
         add(new LogoutSpots());
+        add(new EntityCount());
         add(new Marker());
         add(new Minimap());
         add(new Nametags());
@@ -563,12 +555,10 @@ public class Modules extends System<Modules> {
         add(new HighwayBuilder());
         add(new LiquidFiller());
         add(new NoGhostBlocks());
-        add(new Nuker());
         add(new PacketMine());
         add(new StashFinder());
         add(new SpawnProofer());
         add(new Timer());
-        add(new VeinMiner());
 
         if (BaritoneUtils.IS_AVAILABLE) {
             add(new Excavator());

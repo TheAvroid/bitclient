@@ -5,7 +5,8 @@
   "plugin": "meteordevelopment.meteorclient.MixinPlugin",
   "client": [
     "ComeCommandMixin",
-    "FavoringMixin"
+    "FavoringMixin",
+    "AStarPathFinderMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -95,6 +95,14 @@ public abstract class ChatComponentMixin implements IChatHud {
 
     @Inject(at = @At("HEAD"), method = "addMessage", cancellable = true)
     private void onAddMessage(Component message, MessageSignature signature, GuiMessageSource source, GuiMessageTag indicator, CallbackInfo ci, @Local(argsOnly = true, name = "contents") LocalRef<Component> contents, @Local(argsOnly = true, name = "tag") LocalRef<GuiMessageTag> tag) {
+        // BitClient (user 2026-12-04: "can you stop sending me this text: the found world seed"): SeedCrackerX's
+        // "Found world seed [...] from database." on every join is dropped (it has no setting for it; the mod keeps working).
+        String plain = message.getString();
+        if (plain.startsWith("Found world seed") && plain.contains("from database")) {
+            ci.cancel();
+            return;
+        }
+
         ReceiveMessageEvent event = MeteorClient.EVENT_BUS.post(ReceiveMessageEvent.get(message, indicator, nextId));
 
         if (event.isCancelled()) ci.cancel();

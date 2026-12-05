@@ -47,19 +47,8 @@ public abstract class EntityMixin {
     private void onIsInFluid(CallbackInfoReturnable<Boolean> cir) {
         if ((Object) this != mc.player) return;
 
-        Flight flight = Modules.get().get(Flight.class);
         NoSlow noSlow = Modules.get().get(NoSlow.class);
-        if (flight.isActive() || noSlow.fluidDrag()) cir.setReturnValue(false);
-    }
-
-    @Inject(method = {"onAboveBubbleColumn", "onInsideBubbleColumn"}, at = @At("HEAD"))
-    private void onBubbleColumn(CallbackInfo ci) {
-        if ((Object) this != mc.player) return;
-
-        Jesus jesus = Modules.get().get(Jesus.class);
-        if (jesus.isActive()) {
-            jesus.isInBubbleColumn = true;
-        }
+        if (noSlow.fluidDrag()) cir.setReturnValue(false);
     }
 
     @ModifyExpressionValue(method = "updateSwimming", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;isUnderWater()Z"))
@@ -67,7 +56,6 @@ public abstract class EntityMixin {
         if ((Object) this != mc.player) return submerged;
 
         if (Modules.get().get(NoSlow.class).fluidDrag()) return false;
-        if (Modules.get().get(Flight.class).isActive()) return false;
         return submerged;
     }
 
@@ -159,10 +147,6 @@ public abstract class EntityMixin {
         return original;
     }
 
-    @ModifyReturnValue(method = "isSuppressingBounce", at = @At("RETURN"))
-    private boolean cancelBounce(boolean original) {
-        return Modules.get().get(NoFall.class).cancelBounce() || original;
-    }
 
     @Inject(method = "turn", at = @At("HEAD"), cancellable = true)
     private void updateTurn(double xo, double yo, CallbackInfo ci) {

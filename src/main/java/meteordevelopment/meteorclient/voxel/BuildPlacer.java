@@ -731,6 +731,16 @@ public final class BuildPlacer {
             ResumeJob.resume();
             return 1;
         }));
+        // /home -- see goHome (ours: Baritone's /home and the server's are left alone by the Baritone-on-/ list)
+        dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("home").executes(ctx -> {
+            goHome();
+            return 1;
+        }));
+        // /top -- see TopClimb (before Baritone's /top, which walks to the surface: ours builds straight up)
+        dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("top").executes(ctx -> {
+            TopClimb.start();
+            return 1;
+        }));
         registerBaritoneSlash(dispatcher);
         // /find meat -- see MeatFinder (added to Baritone's /find, if it registered one: the literal wins over its block argument)
         dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("find")
@@ -856,7 +866,7 @@ public final class BuildPlacer {
                     if (skip.contains(nm) || dispatcher.getRoot().getChild(nm) != null) continue;
                     dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal(nm)
                         .executes(ctx -> {
-                            if (nm.equals("stop") || nm.equals("cancel") || nm.equals("forcecancel")) { ResumeJob.stopping(); CraftBot.stop("Stopped."); MeatFinder.stop("Stopped."); }
+                            if (nm.equals("stop") || nm.equals("cancel") || nm.equals("forcecancel")) { ResumeJob.stopping(); CraftBot.stop("Stopped."); MeatFinder.stop("Stopped."); TopClimb.stop("Stopped."); }
                             else ResumeJob.baritoneLine(nm, l -> baritoneRun(exec, mgr, l));
                             baritoneRun(exec, mgr, nm);
                             return 1;
@@ -882,7 +892,7 @@ public final class BuildPlacer {
                                     ResumeJob.baritoneLine(line, l -> baritoneRun(exec, mgr, l));
                                     baritoneRun(exec, mgr, line);
                                 } else {
-                                    if (nm.equals("stop") || nm.equals("cancel") || nm.equals("forcecancel")) { ResumeJob.stopping(); CraftBot.stop("Stopped."); MeatFinder.stop("Stopped."); }
+                                    if (nm.equals("stop") || nm.equals("cancel") || nm.equals("forcecancel")) { ResumeJob.stopping(); CraftBot.stop("Stopped."); MeatFinder.stop("Stopped."); TopClimb.stop("Stopped."); }
                                     else ResumeJob.baritoneLine(nm + " " + rest, l -> baritoneRun(exec, mgr, l));
                                     baritoneRun(exec, mgr, nm + " " + rest);
                                 }
@@ -913,11 +923,85 @@ public final class BuildPlacer {
                 break;
             }
         }
+        // ORE TWINS (user 2026-12-04: "your still skipping over iron when mining a vein of iron"): iron_ore and
+        // deepslate_iron_ore are two blocks, and a vein near y 0 has both -- /mine iron_ore took only the stone kind and
+        // walked past the deepslate ones. Every ore asked for brings its twin; a bare "iron" / "diamond" means the ore.
+        for (int i = 0; i < words.size(); i++) {
+            String w = words.get(i).replace("minecraft:", "").toLowerCase(java.util.Locale.ROOT);
+            if (!isBlock(w) && isBlock(w + "_ore")) words.set(i, w + "_ore");
+        }
+        for (String w : new ArrayList<>(words)) {
+            String id = w.replace("minecraft:", "").toLowerCase(java.util.Locale.ROOT);
+            if (!id.endsWith("_ore")) continue;
+            String twin = id.startsWith("deepslate_") ? id.substring("deepslate_".length()) : "deepslate_" + id;
+            if (isBlock(twin) && words.stream().noneMatch(x -> x.replace("minecraft:", "").equalsIgnoreCase(twin))) words.add(twin);
+        }
         boolean cobble = words.stream().anyMatch(w -> w.replace("minecraft:", "").equals("cobblestone"));
         boolean stone = words.stream().anyMatch(w -> w.replace("minecraft:", "").equals("stone"));
         if (cobble && !stone) words.add("stone");
         if (count != null) words.add(0, count);
         return String.join(" ", words);
+    }
+
+    /**
+     * LEFT ALT = /stop (user 2026-12-04: "can you have left alt act as /stop"; deliberately not on any keybind list): what
+     * /stop does -- the job noted for /continue, /craft and /find meat ended, Baritone's "stop" -- but only when something
+     * is running, so a stray Alt says nothing.
+     */
+    public static void stopKey() {
+        try {
+            var b = baritone.api.BaritoneAPI.getProvider().getPrimaryBaritone();
+            if (TopClimb.running()) TopClimb.stop("Stopped.");
+            boolean busy = CraftBot.running() || MeatFinder.running() || b.getPathingControlManager().mostRecentInControl().isPresent()
+                || b.getPathingBehavior().isPathing();
+            if (!busy) return;
+            ResumeJob.stopping();
+            CraftBot.stop("Stopped.");
+            MeatFinder.stop("Stopped.");
+            var mgr = b.getCommandManager();
+            baritoneRun(baritone.api.command.manager.ICommandManager.class.getMethod("execute", String.class), mgr, "stop");
+        } catch (Throwable t) {
+            meteordevelopment.meteorclient.MeteorClient.LOG.warn("BitClient: Alt stop failed", t);
+        }
+    }
+
+    /**
+     * /home (user 2026-12-04: "let me type /home, and the bot starts making its way towards the home waypoint"): Baritone
+     * walks to the waypoint named "home" (Meteor's waypoints, this server's). Another dimension: through Meteor's own
+     * nether/overworld conversion when the waypoint allows it ("opposite"), otherwise a word to take a portal first. No
+     * "home" waypoint at all: the line goes to the server as its own /home, as before. /stop, left Alt and /continue work.
+     */
+    private static void goHome() {
+        if (mc.player == null) return;
+        meteordevelopment.meteorclient.systems.waypoints.Waypoint home = meteordevelopment.meteorclient.systems.waypoints.Waypoints.get().get("home");
+        if (home == null) {
+            if (mc.getConnection() != null) mc.getConnection().sendCommand("home");
+            return;
+        }
+        if (!meteordevelopment.meteorclient.systems.waypoints.Waypoints.checkDimension(home)) {
+            ChatUtils.info("%s", "Home: your home waypoint is in the " + home.dimension.get() + " -- take a portal there first.");
+            return;
+        }
+        BlockPos at = home.getPos();
+        if (at == null) {
+            ChatUtils.info("%s", "Home: can't work out where home is from this dimension.");
+            return;
+        }
+        MeatFinder.stop(null);
+        CraftBot.stop(null);
+        TopClimb.stop(null);
+        ResumeJob.started("/home", BuildPlacer::goHome);
+        boolean sameDim = home.dimension.get() == meteordevelopment.meteorclient.utils.player.PlayerUtils.getDimension();
+        baritone.api.pathing.goals.Goal goal = sameDim ? new baritone.api.pathing.goals.GoalNear(at, 1)
+            : new baritone.api.pathing.goals.GoalXZ(at.getX(), at.getZ());   // (a converted spot: its height means nothing here)
+        baritone.api.BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoalAndPath(goal);
+        int dist = (int) Math.round(Math.sqrt(mc.player.blockPosition().distSqr(sameDim ? at : new BlockPos(at.getX(), mc.player.getBlockY(), at.getZ()))));
+        ChatUtils.info("%s", "Home: heading home to " + at.getX() + " " + (sameDim ? at.getY() + " " : "") + at.getZ() + " (" + dist + " blocks) -- /stop or left Alt to end.");
+    }
+
+    private static boolean isBlock(String id) {
+        net.minecraft.resources.Identifier r = net.minecraft.resources.Identifier.tryParse(id.contains(":") ? id : "minecraft:" + id);
+        return r != null && net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(r);
     }
 
     private static void baritoneRun(java.lang.reflect.Method exec, Object mgr, String line) {

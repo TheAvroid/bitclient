@@ -156,7 +156,7 @@ public class EntityControl extends Module {
     );
 
     public EntityControl() {
-        super(Categories.Movement, "entity-control", "Lets you control rideable entities without a saddle.", "entity-speed", "entity-fly", "boat-fly");
+        super(Categories.Movement, "entity-control", "Lets you control rideable entities without a saddle.", "entity-speed", "boat-fly"); // (BitClient 12-04: no "entity-fly" alias -- "remove the (entity-fly) text")
     }
 
     private int delayLeft;
