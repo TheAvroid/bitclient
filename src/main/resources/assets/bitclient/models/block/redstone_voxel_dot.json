@@ -1,0 +1,84 @@
+{
+ "ambientocclusion": false,
+ "textures": {
+  "particle": "minecraft:block/redstone_dust_dot",
+  "voxel": "bitclient:block/redstone_voxel"
+ },
+ "elements": [
+  {
+   "from": [
+    7.2,
+    0,
+    7.2
+   ],
+   "to": [
+    8.8,
+    1.6,
+    8.8
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#voxel",
+     "tintindex": 0
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#voxel",
+     "tintindex": 0,
+     "cullface": "down"
+    },
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#voxel",
+     "tintindex": 0
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#voxel",
+     "tintindex": 0
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#voxel",
+     "tintindex": 0
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#voxel",
+     "tintindex": 0
+    }
+   }
+  }
+ ]
+}

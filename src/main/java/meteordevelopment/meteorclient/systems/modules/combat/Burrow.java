@@ -142,7 +142,7 @@ public class Burrow extends Module {
 
         blockPos.set(mc.player.blockPosition());
 
-        Modules.get().get(Timer.class).setOverride(this.timer.get());
+        { Timer t = Modules.get().get(Timer.class); if (t != null) t.setOverride(this.timer.get()); }   // (Timer removed 2026-12-04 -- may be absent)
 
         shouldBurrow = false;
 
@@ -156,7 +156,7 @@ public class Burrow extends Module {
 
     @Override
     public void onDeactivate() {
-        Modules.get().get(Timer.class).setOverride(Timer.OFF);
+        { Timer t = Modules.get().get(Timer.class); if (t != null) t.setOverride(Timer.OFF); }   // (Timer removed 2026-12-04 -- may be absent)
     }
 
     @EventHandler

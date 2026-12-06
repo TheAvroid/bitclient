@@ -136,13 +136,10 @@ public class Waypoints extends System<Waypoints> implements Iterable<Waypoint> {
         Dimension playerDim = PlayerUtils.getDimension();
         Dimension waypointDim = waypoint.dimension.get();
 
-        if (playerDim == waypointDim) return true;
-        if (!waypoint.opposite.get()) return false;
-
-        boolean playerOpp = playerDim == Dimension.Overworld || playerDim == Dimension.Nether;
-        boolean waypointOpp = waypointDim == Dimension.Overworld || waypointDim == Dimension.Nether;
-
-        return playerOpp && waypointOpp;
+        // BitClient: a waypoint is only in the dimension it was set in (user 2026-12-05: "if I set a waypoint in the
+        // nether for example, it should not show in the overworld and vice versa") -- Meteor's "opposite-dimension"
+        // (on by default: overworld ones in the nether at /8 and back) no longer counts, saved waypoints included
+        return playerDim == waypointDim;
     }
 
     @Override

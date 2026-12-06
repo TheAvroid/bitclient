@@ -103,8 +103,13 @@ public abstract class WTextBox extends WWidget {
         if (completionsW != null) completionsW.move(deltaX, deltaY);
     }
 
+    /** BitClient: the side inset of the text (a pill-shaped box keeps its text clear of the round ends). */
+    protected double padX() {
+        return pad();
+    }
+
     protected double maxTextWidth() {
-        return width - pad() * 2;
+        return width - padX() * 2;
     }
 
     @Override
@@ -124,7 +129,7 @@ public abstract class WTextBox extends WWidget {
 
                 double overflowWidth = getOverflowWidthForRender();
                 double relativeMouseX = click.x() - x + overflowWidth;
-                double pad = pad();
+                double pad = padX();
 
                 double smallestDifference = Double.MAX_VALUE;
 
@@ -169,7 +174,7 @@ public abstract class WTextBox extends WWidget {
 
         double overflowWidth = getOverflowWidthForRender();
         double relativeMouseX = mouseX - x + overflowWidth;
-        double pad = pad();
+        double pad = padX();
 
         double smallestDifference = Double.MAX_VALUE;
 
@@ -689,7 +694,7 @@ public abstract class WTextBox extends WWidget {
         }
 
         completionsW.calculateSize();
-        completionsW.x = Math.clamp(x - pad() * 2 + getTextWidth(cursor) - getOverflowWidthForRender(), x, x + width - completionsW.width);
+        completionsW.x = Math.clamp(x - padX() * 2 + getTextWidth(cursor) - getOverflowWidthForRender(), x, x + width - completionsW.width);
         completionsW.y = y + height;
         completionsW.calculateWidgetPositions();
     }

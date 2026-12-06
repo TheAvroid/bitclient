@@ -85,6 +85,9 @@ dependencies {
     compileOnly(fabricApi.module("fabric-rendering-v1", fapiVersion))
     // BitClient's /survival and /creative (voxel/GamemodeShortcuts)
     compileOnly(fabricApi.module("fabric-command-api-v2", fapiVersion))
+    // BitClient's J torch swap (voxel/VoxelTorchSwap): a model loading plugin + a block model that picks vanilla's or voxelbit's
+    compileOnly(fabricApi.module("fabric-model-loading-api-v1", fapiVersion))
+    compileOnly(fabricApi.module("fabric-renderer-api-v1", fapiVersion))
     compileOnly(libs.sodium) { isTransitive = false }
     compileOnly(libs.lithium) { isTransitive = false }
     compileOnly(libs.iris) { isTransitive = false }
@@ -172,8 +175,26 @@ fun toMinecraftCompat(version: String): String {
     return version
 }
 
+// BitClient: VOXELBIT'S ASSETS IN THEIR OWN FILE (user 2026-12-05) -- these go to build/libs/voxelbit-assets.zip (a
+// resource pack BitClient loads as required from <game dir>/bitclient/), not into the jar
+val voxelbitAssets = listOf(
+    "assets/bitclient/voxel/**", "assets/bitclient/voxel_models.json",
+    "assets/bitclient/models/block/**", "assets/bitclient/models/item/**",
+    "assets/bitclient/textures/block/**", "assets/bitclient/textures/item/**"
+)
+
 tasks {
+    register<Zip>("voxelbitAssets") {
+        archiveFileName.set("voxelbit-assets.zip")
+        destinationDirectory.set(layout.buildDirectory.dir("libs"))
+        from("src/main/resources") { include(voxelbitAssets) }
+        from("voxelbit-assets.mcmeta") { rename { "pack.mcmeta" } }
+        from("src/main/resources/VOXELBIT-ASSETS-LICENSE.txt")
+    }
+    named("build") { dependsOn("voxelbitAssets") }
+
     processResources {
+        exclude(voxelbitAssets)
         val buildNumber = providers.gradleProperty("build_number").getOrElse("")
         val commit = providers.gradleProperty("commit").getOrElse("")
 

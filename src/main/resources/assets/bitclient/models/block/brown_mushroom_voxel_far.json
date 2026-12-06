@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cross",
+ "textures": {
+  "cross": "bitclient:block/plant_voxel/brown_mushroom_far",
+  "particle": "minecraft:block/brown_mushroom"
+ }
+}

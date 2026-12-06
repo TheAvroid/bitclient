@@ -21,6 +21,8 @@ public class VoxelFishRenderer<T extends AbstractFish> extends VoxelAnimalRender
 
     public VoxelFishRenderer(EntityRendererProvider.Context context, String species) {
         super(context, 0.4F);
+        VoxelMobSwitch.pair(this, species.startsWith("cod") ? new net.minecraft.client.renderer.entity.CodRenderer(context)
+            : new net.minecraft.client.renderer.entity.SalmonRenderer(context));   // (J: vanilla's)
         this.species = species;
     }
 

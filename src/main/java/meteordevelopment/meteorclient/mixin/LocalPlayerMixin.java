@@ -63,7 +63,7 @@ public abstract class LocalPlayerMixin extends AbstractClientPlayer {
 
     @Inject(method = "isShiftKeyDown", at = @At("HEAD"), cancellable = true)
     private void onIsShiftKeyDown(CallbackInfoReturnable<Boolean> cir) {
-        if (Modules.get().get(Scaffold.class).scaffolding()) cir.setReturnValue(false);
+        // (Scaffold removed 2026-12-04 -- nothing to ask)
     }
 
     @Inject(method = "isMovingSlowly", at = @At("HEAD"), cancellable = true)
@@ -100,6 +100,13 @@ public abstract class LocalPlayerMixin extends AbstractClientPlayer {
     @Inject(method = "aiStep", at = @At("HEAD"))
     private void preAiStep(CallbackInfo ci) {
         MeteorClient.EVENT_BUS.post(PlayerTickMovementEvent.get());
+    }
+
+    // BitClient: the bot swims through deep water instead of paddling at the surface -- see voxel/SwimAssist
+    @Inject(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/ClientInput;tick()V", shift = At.Shift.AFTER))
+    private void bitclient$swimAfterInput(CallbackInfo ci) {
+        meteordevelopment.meteorclient.voxel.SwimAssist.afterInput((LocalPlayer) (Object) this);
+        meteordevelopment.meteorclient.voxel.SprintJump.afterInput((LocalPlayer) (Object) this);   // (and sprint-jumps on straight level ground)
     }
 
     @ModifyReturnValue(method = "getJumpRidingScale", at = @At("RETURN"))

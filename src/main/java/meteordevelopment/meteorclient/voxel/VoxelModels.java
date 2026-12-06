@@ -89,6 +89,8 @@ public final class VoxelModels {
                     LOADED.put(species, load(species));
                 } catch (Exception e) {
                     MeteorClient.LOG.error("BitClient: could not build the voxel {}", species, e);
+                    try { Thread.sleep(5000); } catch (InterruptedException ignored) {}
+                    LOADING.remove(species);   // (asked for again: tried again, 5 s on)
                 }
             }, "BitClient voxel " + species);
             t.setDaemon(true);
@@ -102,10 +104,24 @@ public final class VoxelModels {
         for (String s : species) get(s);
     }
 
+    /** A voxel asset: the jar's, else the resource packs' (dev: resourcepacks/bitclient-live brings a new animal live). */
+    private static InputStream open(String path) throws java.io.IOException {
+        InputStream in = VoxelModels.class.getResourceAsStream(path);
+        if (in != null) return in;
+        try {   // the packs (dev: bitclient-live above voxelbit-assets.zip)
+            return net.minecraft.client.Minecraft.getInstance().getResourceManager()
+                .open(net.minecraft.resources.Identifier.fromNamespaceAndPath("bitclient", path.substring("/assets/bitclient/".length())));
+        } catch (java.io.IOException | RuntimeException notYet) {   // (client start: the packs are not loaded yet)
+            in = VoxelbitAssets.open(path);
+            if (in == null) throw new java.io.FileNotFoundException(path);
+            return in;
+        }
+    }
+
     private static Species load(String species) throws Exception {
         String base = "/assets/bitclient/voxel/" + species + "/";
         JsonObject clipsJson;
-        try (InputStream in = VoxelModels.class.getResourceAsStream(base + "clips.json")) {
+        try (InputStream in = open(base + "clips.json")) {
             clipsJson = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
         }
         Species s = new Species();
@@ -152,7 +168,7 @@ public final class VoxelModels {
 
     private static Vox readVox(String path) throws Exception {
         byte[] b;
-        try (InputStream in = VoxelModels.class.getResourceAsStream(path)) {
+        try (InputStream in = open(path)) {
             if (in == null) throw new IllegalStateException("missing " + path);
             b = in.readAllBytes();
         }

@@ -421,15 +421,15 @@ public class Modules extends System<Modules> {
         add(new AutoWeapon());
         add(new AutoWeb());
         add(new BedAura());
-        add(new BowAimbot());
+        // BitClient: removed. add(new BowAimbot());
         add(new BowSpam());
         add(new Burrow());
-        add(new Criticals());
+        // (Criticals removed -- user 2026-12-04: "remove criticals")
         add(new CrystalAura());
         add(new Hitboxes());
         add(new HoleFiller());
         add(new Offhand());
-        add(new Quiver());
+        // BitClient: removed. add(new Quiver());
         add(new SelfAnvil());
         add(new SelfTrap());
         add(new SelfWeb());
@@ -437,7 +437,7 @@ public class Modules extends System<Modules> {
     }
 
     private void initPlayer() {
-        add(new AirPlace());
+        // (AirPlace removed -- user 2026-12-04: "remove air place from modules")
         add(new AntiAFK());
         add(new AutoEat());
         add(new AutoClicker());
@@ -477,19 +477,19 @@ public class Modules extends System<Modules> {
         add(new ElytraBoost());
         add(new ElytraFly());
         add(new EntityControl());
-        add(new FastClimb());
-        add(new GUIMove());
-        add(new HighJump());
+        // BitClient: removed. add(new FastClimb());
+        // BitClient: removed. add(new GUIMove());
+        // BitClient: removed. add(new HighJump());
         add(new NoSlow());
-        add(new Parkour());
+        // BitClient: Parkour module removed (user 2026-12-04).
         add(new ReverseStep());
         add(new SafeWalk());
-        add(new Scaffold());
+        // (Scaffold removed -- user 2026-12-04: "remove scaffolding")
         add(new Slippy());
         add(new Sneak());
-        add(new Spider());
+        // (Spider removed -- user 2026-12-04: "remove spider module")
         add(new Sprint());
-        add(new Step());
+        // (Step removed -- user 2026-12-04: "remove step from the modules")
         add(new TridentBoost());
         add(new Velocity());
     }
@@ -514,7 +514,7 @@ public class Modules extends System<Modules> {
         add(new HandView());
         add(new Coordinates());
         add(new HoleESP());
-        add(new ItemPhysics());
+        // (ItemPhysics removed -- user 2026-12-04: "remove item physics from the modules")
         add(new ItemHighlight());
         add(new LightOverlay());
         add(new LogoutSpots());
@@ -541,6 +541,7 @@ public class Modules extends System<Modules> {
     private void initWorld() {
         add(new Ambience());
         add(new AutoBreed());
+        add(new AutoFarm());   // BitClient: the bot's /farm as a module
         add(new AutoBrewer());
         add(new AutoMount());
         add(new AutoNametag());
@@ -558,7 +559,7 @@ public class Modules extends System<Modules> {
         add(new PacketMine());
         add(new StashFinder());
         add(new SpawnProofer());
-        add(new Timer());
+        // (Timer removed -- user 2026-12-04: "remove the timer module"; its callers check for null)
 
         if (BaritoneUtils.IS_AVAILABLE) {
             add(new Excavator());
@@ -581,7 +582,7 @@ public class Modules extends System<Modules> {
         add(new PacketLogger());
         add(new ServerSpoof());
         add(new SoundBlocker());
-        add(new Spam());
+        // (Spam removed -- user 2026-12-04: "remove spam")
         add(new Swarm());
     }
 }

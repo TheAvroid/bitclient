@@ -22,6 +22,7 @@ public abstract class RenderTickCounterDynamicMixin {
 
     @Inject(method = "advanceGameTime(J)I", at = @At(value = "FIELD", target = "Lnet/minecraft/client/DeltaTracker$Timer;lastMs:J", opcode = Opcodes.PUTFIELD))
     private void onBeingRenderTick(long currentMs, CallbackInfoReturnable<Integer> cir) {
-        deltaTicks *= (float) Modules.get().get(Timer.class).getMultiplier();
+        Timer timer = Modules.get().get(Timer.class);   // (BitClient: the Timer module is removed -- 2026-12-04 -- so it may be absent)
+        if (timer != null) deltaTicks *= (float) timer.getMultiplier();
     }
 }

@@ -76,6 +76,7 @@ public abstract class MultiPlayerGameModeMixin implements IMultiPlayerGameMode {
     @Inject(method = "startDestroyBlock", at = @At("HEAD"), cancellable = true)
     private void onStartDestroyBlock(BlockPos pos, Direction direction, CallbackInfoReturnable<Boolean> cir) {
         if (MeteorClient.EVENT_BUS.post(StartBreakingBlockEvent.get(pos, direction)).isCancelled()) cir.cancel();
+        else meteordevelopment.meteorclient.voxel.FarmHelp.beforeBreak();   // (/farm harvests with no tool in the hand)
         // (SpeedMine's instamine was here -- the module is gone, user 2026-12-04: "remove speedmine from the modules")
     }
 

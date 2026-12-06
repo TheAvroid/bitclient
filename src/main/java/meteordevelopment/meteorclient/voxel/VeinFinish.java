@@ -106,6 +106,7 @@ public final class VeinFinish implements IBaritoneProcess {
                     }
         }
         if (found.isEmpty()) {
+            if (!vein.isEmpty()) MeteorClient.LOG.info("BitClient vein: finished");
             vein = List.of();
             stall = 0;
             return;
@@ -115,14 +116,20 @@ public final class VeinFinish implements IBaritoneProcess {
         // hides ore that touches no air), so a big vein never got smaller for 10 s and was dropped half mined.
         boolean mined = false;
         for (BlockPos p : vein) if (!filterHas(filter, mc.level.getBlockState(p))) { mined = true; break; }
-        if (mined) stall = 0;
-        else if (++stall > STALL_TICKS) {
+        // (a HARD block gets 30 s more -- user 2026-12-04, /mine obsidian: one takes 9.4 s even with a diamond pickaxe,
+        //  and the vein was dropped at 10 s, just before the first one broke)
+        float hardest = 0;
+        for (BlockPos p : found) hardest = Math.max(hardest, mc.level.getBlockState(p).getDestroySpeed(mc.level, p));
+        int limit = STALL_TICKS + (hardest >= 10 ? 600 : 0);
+        if (mined || (mc.gameMode != null && mc.gameMode.isDestroying())) stall = 0;
+        else if (++stall > limit) {
             skip.addAll(found); // (nothing mined in 10 s: can't be got at -- leave it to /mine)
-            MeteorClient.LOG.info("BitClient vein: gave up on {} blocks near {} (nothing mined in 10 s)", found.size(), found.get(0));
+            MeteorClient.LOG.info("BitClient vein: gave up on {} blocks near {} (nothing mined in {} s)", found.size(), found.get(0), limit / 20);
             vein = List.of();
             stall = 0;
             return;
         }
+        if (vein.isEmpty()) MeteorClient.LOG.info("BitClient vein: {} {} to finish, from {}", found.size(), logs ? "logs" : "blocks", found.get(0).toShortString());
         vein = found;
     }
 
@@ -161,7 +168,7 @@ public final class VeinFinish implements IBaritoneProcess {
     }
 
     /** What /mine is after, or its ore's deepslate twin (a vein near y 0 is both: iron_ore + deepslate_iron_ore). */
-    private static boolean filterHas(BlockOptionalMetaLookup filter, net.minecraft.world.level.block.state.BlockState state) {
+    static boolean filterHas(BlockOptionalMetaLookup filter, net.minecraft.world.level.block.state.BlockState state) {
         if (filter.has(state)) return true;
         net.minecraft.world.level.block.Block twin = TWIN.computeIfAbsent(state.getBlock(), b -> {
             String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b).getPath();
@@ -174,7 +181,7 @@ public final class VeinFinish implements IBaritoneProcess {
     }
 
     /** What /mine is after (Baritone keeps it in a private field of its mine process). */
-    private static BlockOptionalMetaLookup filter(IMineProcess mine) {
+    static BlockOptionalMetaLookup filter(IMineProcess mine) {
         try {
             if (!filterLooked) {
                 filterLooked = true;
@@ -213,6 +220,41 @@ public final class VeinFinish implements IBaritoneProcess {
 
     @Override
     public PathingCommand onTick(boolean calcFailed, boolean isSafeToCancel) {
+        // MINE WHAT IS IN REACH (user 2026-12-05: "when you are mining trees, you are still not mining the whole tree before
+        // moving onto the next one ... also fix this for the ores"): the goal below only WALKS -- Baritone breaks just the
+        // blocks in its way, and the rest of the vein in reach (a trunk's top, a branch, ore beside the tunnel) was never
+        // dug; with no way to stand in them the bot gave up and /mine took it to the next tree. Now every block of the vein
+        // that can be hit from here is mined first, the way /mine itself does it (look, then hold the click; best tool),
+        // standing still -- and only then does the bot walk on to the rest.
+        try {
+            IBaritone b = BaritoneAPI.getProvider().getPrimaryBaritone();
+            baritone.api.utils.IPlayerContext ctx = b.getPlayerContext();
+            double reach = ctx.playerController().getBlockReachDistance();
+            BlockPos best = null;
+            baritone.api.utils.Rotation bestRot = null;
+            double bestD = Double.MAX_VALUE;
+            net.minecraft.world.phys.Vec3 eye = mc.player.getEyePosition();
+            for (BlockPos p : vein) {
+                if (mc.level.getBlockState(p).isAir()) continue;   // (broken this tick: the vein catches up next tick)
+                java.util.Optional<baritone.api.utils.Rotation> r = baritone.api.utils.RotationUtils.reachable(ctx, p, reach);
+                if (r.isEmpty()) continue;
+                double d = eye.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(p));
+                if (d < bestD) {
+                    bestD = d;
+                    best = p;
+                    bestRot = r.get();
+                }
+            }
+            if (best != null) {
+                b.getLookBehavior().updateTarget(bestRot, true);
+                bestTool(best);
+                if (ctx.isLookingAt(best) || ctx.playerRotations().isReallyCloseTo(bestRot))
+                    b.getInputOverrideHandler().setInputForceState(baritone.api.utils.input.Input.CLICK_LEFT, true);
+                return new PathingCommand(null, PathingCommandType.REQUEST_PAUSE);
+            }
+        } catch (Throwable t) {
+            MeteorClient.LOG.warn("BitClient vein: mining in reach failed", t);
+        }
         if (calcFailed) {
             MeteorClient.LOG.info("BitClient vein: no path to {} blocks near {} -- left to /mine", vein.size(), vein.isEmpty() ? null : vein.get(0));
             skip.addAll(vein); // (no path in at all)
@@ -245,5 +287,26 @@ public final class VeinFinish implements IBaritoneProcess {
     @Override
     public String displayName0() {
         return "Finishing the vein (" + vein.size() + " left)";
+    }
+
+    /** The hotbar's fastest item for this block into the hand (as Baritone's autoTool, when that is on). */
+    private static void bestTool(BlockPos p) {
+        try {
+            if (!BaritoneAPI.getSettings().autoTool.value) return;
+        } catch (Throwable t) {
+            return;
+        }
+        net.minecraft.world.level.block.state.BlockState st = mc.level.getBlockState(p);
+        var inv = mc.player.getInventory();
+        int slot = inv.getSelectedSlot();
+        float speed = inv.getItem(slot).getDestroySpeed(st);
+        for (int i = 0; i < 9; i++) {
+            float sp = inv.getItem(i).getDestroySpeed(st);
+            if (sp > speed + 0.01f) {
+                speed = sp;
+                slot = i;
+            }
+        }
+        if (slot != inv.getSelectedSlot()) meteordevelopment.meteorclient.utils.player.InvUtils.swap(slot, false);
     }
 }

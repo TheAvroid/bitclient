@@ -19,7 +19,8 @@ public abstract class Tab {
 
     public void openScreen(GuiTheme theme) {
         TabScreen screen = this.createScreen(theme);
-        screen.addDirect(theme.topBar()).top().centerX();
+        // (BitClient: no tab bar along the top -- user 2026-12-04, "remove this from the top": MODULES CONFIG GUI HUD
+        //  FRIENDS MACROS PROFILES BARITONE)
         mc.gui.setScreen(screen);
     }
 

@@ -110,7 +110,7 @@ public class Utils {
         double tZ = mc.player.getZ() - mc.player.zo;
 
         Timer timer = Modules.get().get(Timer.class);
-        if (timer.isActive()) {
+        if (timer != null && timer.isActive()) {   // (BitClient: Timer removed 2026-12-04 -- may be absent)
             tX *= timer.getMultiplier();
             tY *= timer.getMultiplier();
             tZ *= timer.getMultiplier();

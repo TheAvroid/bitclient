@@ -92,11 +92,72 @@ public class Xray extends Module {
     @Override
     public void onActivate() {
         mc.levelExtractor.allChanged();
+        dhApplied = distantHorizons(false);
     }
 
     @Override
     public void onDeactivate() {
         mc.levelExtractor.allChanged();
+        distantHorizons(true);
+        dhApplied = false;
+    }
+
+    // DISTANT HORIZONS OFF WHILE XRAY IS ON (user 2026-12-05: "when pressing x for xray, this show up ... I currently have no
+    // blocks selected so nothing should be showing"): xray hides Minecraft's own chunks, but Distant Horizons draws its far
+    // terrain (the LOD columns hanging under the land) on its own, so it all stayed. Its rendering is switched off through
+    // DH's API override while xray is on and the override cleared after -- the player's own DH setting is never touched.
+    // (Reflection: DH is optional. Its API may not be up yet when xray is already on at start: retried each tick.)
+    private boolean dhApplied;
+
+    @EventHandler
+    private void onTick(meteordevelopment.meteorclient.events.world.TickEvent.Post event) {
+        if (!dhApplied) dhApplied = distantHorizons(false);
+        if (!cullHooked) cullHooked = entityCullingWhitelist(this);
+    }
+
+    // MOBS + PLAYERS SHOW THROUGH XRAY (user 2026-12-05: "when in xray, enable me seeing mobs and players"): the EntityCulling
+    // mod hides every entity it can't see past REAL blocks -- xray makes the stone see-through but the mod still culls what
+    // is behind it. Its own API (addDynamicEntityWhitelist, asked on every cull pass) is given one rule: while xray is on,
+    // no living thing (mob, animal, player) is culled. Off again the moment xray is. (Reflection: EntityCulling is optional.)
+    // Hooked on the first tick xray is on (once per game).
+    private static boolean cullHooked;
+
+    private static boolean entityCullingWhitelist(Xray xray) {
+        try {
+            Class<?> base = Class.forName("dev.tr7zw.entityculling.EntityCullingModBase");
+            Object inst = base.getField("instance").get(null);
+            if (inst == null) return false;   // (not up yet: next tick)
+            java.util.function.Function<net.minecraft.world.entity.Entity, Boolean> rule =
+                e -> xray.isActive() && e instanceof net.minecraft.world.entity.LivingEntity;
+            base.getMethod("addDynamicEntityWhitelist", java.util.function.Function.class).invoke(inst, rule);
+            meteordevelopment.meteorclient.MeteorClient.LOG.info("BitClient xray: mobs + players never culled while xray is on (EntityCulling whitelist)");
+            return true;
+        } catch (ClassNotFoundException e) {
+            return true;   // (no EntityCulling: nothing hides them)
+        } catch (Throwable t) {
+            meteordevelopment.meteorclient.MeteorClient.LOG.warn("BitClient xray: EntityCulling whitelist failed", t);
+            return true;
+        }
+    }
+
+    /** true = DH rendering back to the player's own setting, false = off. True when DH took it (or isn't installed). */
+    private static boolean distantHorizons(boolean restore) {
+        try {
+            Class<?> delayed = Class.forName("com.seibel.distanthorizons.api.DhApi$Delayed");
+            Object configs = delayed.getField("configs").get(null);
+            if (configs == null) return false;   // (DH not up yet)
+            Object graphics = Class.forName("com.seibel.distanthorizons.api.interfaces.config.IDhApiConfig").getMethod("graphics").invoke(configs);
+            Object enabled = Class.forName("com.seibel.distanthorizons.api.interfaces.config.client.IDhApiGraphicsConfig").getMethod("renderingEnabled").invoke(graphics);
+            Class<?> value = Class.forName("com.seibel.distanthorizons.api.interfaces.config.IDhApiConfigValue");
+            if (restore) value.getMethod("clearValue").invoke(enabled);
+            else value.getMethod("setValue", Object.class).invoke(enabled, Boolean.FALSE);
+            return true;
+        } catch (ClassNotFoundException e) {
+            return true;   // (no Distant Horizons: nothing to do)
+        } catch (Throwable t) {
+            meteordevelopment.meteorclient.MeteorClient.LOG.warn("BitClient xray: Distant Horizons toggle failed", t);
+            return true;   // (don't retry every tick)
+        }
     }
 
     @Override

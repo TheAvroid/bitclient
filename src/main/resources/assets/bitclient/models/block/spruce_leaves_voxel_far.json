@@ -1,0 +1,94 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "minecraft:block/spruce_leaves",
+  "spruce_far_east": "bitclient:block/leaves_voxel/spruce_far_east",
+  "spruce_far_west": "bitclient:block/leaves_voxel/spruce_far_west",
+  "spruce_far_up": "bitclient:block/leaves_voxel/spruce_far_up",
+  "spruce_far_down": "bitclient:block/leaves_voxel/spruce_far_down",
+  "spruce_far_south": "bitclient:block/leaves_voxel/spruce_far_south",
+  "spruce_far_north": "bitclient:block/leaves_voxel/spruce_far_north"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#spruce_far_east",
+     "tintindex": 0,
+     "cullface": "east"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#spruce_far_west",
+     "tintindex": 0,
+     "cullface": "west"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#spruce_far_up",
+     "tintindex": 0,
+     "cullface": "up"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#spruce_far_down",
+     "tintindex": 0,
+     "cullface": "down"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#spruce_far_south",
+     "tintindex": 0,
+     "cullface": "south"
+    },
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#spruce_far_north",
+     "tintindex": 0,
+     "cullface": "north"
+    }
+   }
+  }
+ ]
+}

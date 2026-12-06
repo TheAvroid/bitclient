@@ -79,6 +79,8 @@ public final class VoxelbitSounds {
             play(Cue.ACCEPT);
             return;
         }
+        if (widget instanceof AbstractButton b && b.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals("menu.returnToGame"))
+            return;   // BACK TO GAME: silent (user 2026-12-05: "when I click the back to game button remove that sound effect")
         if (widget instanceof AbstractButton b && b.getMessage().getContents() instanceof TranslatableContents t && CLOSING_KEYS.contains(t.getKey())) {
             play(Cue.BACK);
             return;

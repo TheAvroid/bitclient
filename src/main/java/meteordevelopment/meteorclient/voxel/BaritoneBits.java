@@ -61,6 +61,15 @@ public final class BaritoneBits {
      * every tick (a few degrees, to look human to anticheats), which with the view following the bot was a shake.</li>
      * <li>avoidance on, as {@link MobGuard}'s switch (#set avoidance false turns it off); mobAvoidanceCoefficient 1.0 -- no
      * mob cost in routes (it dug out of a tunnel round a mob that couldn't reach you); the guard, which checks reach, runs</li>
+     * <li>A QUICKER, STEADIER SEARCH (user 2026-12-05: "its very glitchy, it will search relentlessly different paths but
+     * find nothing even while at the same time its going in a straight path towards the goal"). The log of a 265-block
+     * /find home: one plan-ahead search weighed 17.4 million moves (861k nodes, 4.4 s) and still came back with 24 blocks
+     * -- plain A* combs every loaded block round the bot before it settles on the edge nearest the goal.
+     * costHeuristic 3.563 -> 3.9: a weighted A* that leans toward the goal -- a small fraction of the nodes, paths a few
+     * percent longer at most; planningTickLookahead 150 -> 300: the next leg is planned 15 s before the current one ends
+     * (was 7.5 s), so it is ready on arrival instead of the bot stopping to wait; planAheadPrimaryTimeoutMS 4000 -> 2000 and
+     * planAheadFailureTimeoutMS 5000 -> 3500: that background search is cut short sooner. (The flickering search lines --
+     * "best so far" / "last considered" -- are no longer drawn: mixin/baritone/PathRendererMixin.)</li>
      * </ul>
      */
     private static void safeSettings() {
@@ -109,6 +118,22 @@ public final class BaritoneBits {
                 // `avoidance` stays on only as its switch.)
                 s.mobAvoidanceCoefficient.value = 1.0;
                 changed.append(" mobAvoidanceCoefficient=1.0");
+            }
+            if (s.costHeuristic.value.equals(s.costHeuristic.defaultValue)) {
+                s.costHeuristic.value = 3.9;
+                changed.append(" costHeuristic=3.9");
+            }
+            if (s.planningTickLookahead.value.equals(s.planningTickLookahead.defaultValue)) {
+                s.planningTickLookahead.value = 300;
+                changed.append(" planningTickLookahead=300");
+            }
+            if (s.planAheadPrimaryTimeoutMS.value.equals(s.planAheadPrimaryTimeoutMS.defaultValue)) {
+                s.planAheadPrimaryTimeoutMS.value = 2000L;
+                changed.append(" planAheadPrimaryTimeoutMS=2000");
+            }
+            if (s.planAheadFailureTimeoutMS.value.equals(s.planAheadFailureTimeoutMS.defaultValue)) {
+                s.planAheadFailureTimeoutMS.value = 3500L;
+                changed.append(" planAheadFailureTimeoutMS=3500");
             }
             MeteorClient.LOG.info("BitClient: Baritone safer defaults:{}", changed.length() == 0 ? " (all set by hand already)" : changed);
         } catch (Throwable t) {

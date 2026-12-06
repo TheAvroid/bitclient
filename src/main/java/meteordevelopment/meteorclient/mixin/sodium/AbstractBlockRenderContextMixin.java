@@ -40,6 +40,8 @@ public abstract class AbstractBlockRenderContextMixin {
     // For More Culling compatibility - runs before More Culling's inject to force-render whitelisted Xray blocks
     @Inject(method = "shouldDrawSide", at = @At("HEAD"), cancellable = true)
     private void meteor$forceXrayFace(Direction facing, CallbackInfoReturnable<Boolean> cir) {
+        // BitClient: the face under a voxel repeater is drawn -- here, before More Culling decides and returns (user 2026-12-05)
+        if (meteordevelopment.meteorclient.voxel.VoxelCull.drawUnder(level, pos, facing)) { cir.setReturnValue(true); return; }
         if (xray != null && xray.isActive() && !xray.isBlocked(state.getBlock(), null)) {
             cir.setReturnValue(true);
         }
@@ -47,6 +49,8 @@ public abstract class AbstractBlockRenderContextMixin {
 
     @ModifyReturnValue(method = "shouldDrawSide", at = @At("RETURN"))
     private boolean shouldDrawSide(boolean original, Direction facing) {
+        // BitClient: the face under a voxel repeater (cut corners -- user 2026-12-05 screenshot: sky showing through)
+        if (!original && meteordevelopment.meteorclient.voxel.VoxelCull.drawUnder(level, pos, facing)) return true;
         if (xray.isActive()) {
             return xray.modifyDrawSide(state, level, pos, facing, original);
         }

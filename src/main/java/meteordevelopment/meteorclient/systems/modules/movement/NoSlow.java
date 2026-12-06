@@ -168,7 +168,7 @@ public class NoSlow extends Module {
     private void onPreTick(TickEvent.Pre event) {
         if (web.get() == WebMode.Timer && mc.level.getBlockState(mc.player.blockPosition()).getBlock() == Blocks.COBWEB && !mc.player.onGround()) {
             hasTimerOverride = true;
-            Modules.get().get(Timer.class).setOverride(webTimer.get());
+            { Timer t = Modules.get().get(Timer.class); if (t != null) t.setOverride(webTimer.get()); }   // (Timer removed 2026-12-04 -- may be absent)
         } else {
             resetTimer();
         }
@@ -177,7 +177,7 @@ public class NoSlow extends Module {
     private void resetTimer() {
         if (!hasTimerOverride) return;
 
-        Modules.get().get(Timer.class).setOverride(Timer.OFF);
+        { Timer t = Modules.get().get(Timer.class); if (t != null) t.setOverride(Timer.OFF); }   // (Timer removed 2026-12-04 -- may be absent)
         hasTimerOverride = false;
     }
 

@@ -95,6 +95,13 @@ public abstract class CameraMixin implements ICamera {
         } else if (freeLook.isActive()) {
             args.set(0, freeLook.cameraYaw);
             args.set(1, freeLook.cameraPitch);
+        } else {
+            // BitClient: while the bot walks, the view looks level and ahead along its path -- see voxel/BotCamera
+            float[] bot = meteordevelopment.meteorclient.voxel.BotCamera.view(partialTicks);
+            if (bot != null) {
+                args.set(0, bot[0]);
+                args.set(1, bot[1]);
+            }
         }
     }
 

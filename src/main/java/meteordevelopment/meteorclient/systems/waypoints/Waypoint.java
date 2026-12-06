@@ -93,8 +93,8 @@ public class Waypoint implements ISerializable<Waypoint> {
     public Setting<Boolean> opposite = sgPosition.add(new BoolSetting.Builder()
         .name("opposite-dimension")
         .description("Whether to show the waypoint in the opposite dimension.")
-        .defaultValue(true)
-        .visible(() -> dimension.get() != Dimension.End)
+        .defaultValue(false)
+        .visible(() -> false)   // (BitClient: waypoints stay in their own dimension -- see Waypoints.checkDimension)
         .build()
     );
 

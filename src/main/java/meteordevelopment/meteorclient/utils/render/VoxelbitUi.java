@@ -215,8 +215,13 @@ public final class VoxelbitUi {
         Mesh m = mesh(g);
         VoxelbitGlass.shadow(m, x, y, bw, bh, r, 8, 0.45, (int) (34 * a));
         tmp.set(1, 1, 2, (int) Math.round(255 * a * (active ? 0.80 + 0.10 * hov : 0.80))); // (a button that is off: the same glass, user 12-02 -- only its text dims, no LED)
+        // the game menu's RESTART = voxelbit's ESC-panel EXIT pill (user 2026-12-05: "make the restart button red", then
+        // "the same color as the exit pill on voxelbit esc menu"): red glass rgb(214, 64, 64) at 0.75 / 0.92 hovered,
+        // no LED, no white-out -- its label stays white (engine app_gui.cpp pill("exit"))
+        boolean exitRed = RestartPill.is(w);
+        if (exitRed) tmp.set(214, 64, 64, (int) Math.round(255 * a * (active ? 0.75 + 0.17 * hov : 0.30)));
         VoxelbitGlass.glass(m, x, y, bw, bh, r, tmp, 0.45, bh * 0.6);
-        if (active) {
+        if (active && !exitRed) {
             if (hov > 0 && !square) VoxelbitGlass.glass(m, x, y, bw, bh, r, new Color(255, 255, 255, (int) Math.round(245 * hov * a)), 0.45, bh * 0.6); // hovered: WHITES OUT (white glass, clear at the top; label goes black) -- as the builds pills, user 12-03
             if (a > 0.5) VoxelbitGlass.led(m, x, y, bw, bh, r, LED_W, 3.0, phase);
         }
@@ -230,6 +235,7 @@ public final class VoxelbitUi {
      * after init; a pause screen without its menu -- F3+Esc -- has no pills and is left alone.)
      */
     public static void centrePauseMenu(net.minecraft.client.gui.screens.PauseScreen screen) {
+        meteordevelopment.meteorclient.voxel.GameRestart.addButton(screen);   // RESTART under Save and Quit (user 2026-12-05)
         AbstractWidget title = null;
         java.util.List<AbstractWidget> pills = new java.util.ArrayList<>();
         int top = Integer.MAX_VALUE, bottom = Integer.MIN_VALUE;
@@ -499,14 +505,14 @@ public final class VoxelbitUi {
     // =================================================================================================================
     // Text
 
-    /** The label as voxelbit writes it: capitals, without a trailing "..." / "…". */
+    /** The label as voxelbit writes it: capitals, without a trailing "..." / "â€¦". */
     public static String caps(Component message) {
         // (the Multiplayer screen's heading is just MULTIPLAYER -- user 12-02 "remove the play text from multiplayer")
         if (message.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t && "multiplayer.title".equals(t.getKey())) {
             return Component.translatable("menu.multiplayer").getString().toUpperCase(Locale.ROOT);
         }
         String s = message.getString().strip();
-        while (s.endsWith(".") || s.endsWith("…")) s = s.substring(0, s.length() - 1);
+        while (s.endsWith(".") || s.endsWith("â€¦")) s = s.substring(0, s.length() - 1);
         return s.toUpperCase(Locale.ROOT);
     }
 
@@ -559,7 +565,7 @@ public final class VoxelbitUi {
     public static void label(GuiGraphicsExtractor g, AbstractWidget w, Component message, int margin) {
         double a = w.getAlpha();
         int ink = 255;
-        if (w.isActive() && w instanceof net.minecraft.client.gui.components.AbstractButton && Math.abs(w.getWidth() - w.getHeight()) >= 1)
+        if (w.isActive() && w instanceof net.minecraft.client.gui.components.AbstractButton && Math.abs(w.getWidth() - w.getHeight()) >= 1 && !RestartPill.is(w))
             ink = (int) Math.round(255 * (1 - hoverEase(w))); // (a pill's label goes black as it whites out on hover, user 12-03)
         int col = ARGB.color((int) Math.round(255 * a * (w.isActive() ? 1 : 0.5)), ink, ink, ink);
         double h = w.getHeight();

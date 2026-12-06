@@ -28,6 +28,12 @@ public class WMeteorWindow extends WWindow implements MeteorWidget {
      */
     public WWidget matchPill;
 
+    /**
+     * BitClient: when set, the card starts UNDER this widget, which stands bare on the screen -- the module search bar
+     * (user 2026-12-04: "remove the box around the search bar"). With nothing under it (no results) there is no card.
+     */
+    public WWidget cardBelow;
+
     public WMeteorWindow(WWidget icon, String title) {
         super(icon, title);
     }
@@ -48,6 +54,13 @@ public class WMeteorWindow extends WWindow implements MeteorWidget {
 
         // Corners = half a module row, so the rows' pills (inset evenly) sit exactly concentric inside the card.
         double rowH = theme.scale(4) * 2 + theme.textHeight();
+
+        if (cardBelow != null) {
+            double top = cardBelow.y + cardBelow.height + theme.scale(4);
+            cardH = y + height - top;
+            cardY = top;
+            if (cardH < rowH) return;
+        }
         double r = Math.min(rowH / 2, cardH / 2);
         // A short card (Favorites, Active with one or two rows) is even glass -- the top-clearing fade squeezed into a
         // row or two reads as a dark lip under the pill.
@@ -63,11 +76,21 @@ public class WMeteorWindow extends WWindow implements MeteorWidget {
             super(icon);
         }
 
+        /** BitClient: title pills 25% taller (user 2026-12-04) -- the header grows by a quarter of the pill, label stays centred. */
+        @Override
+        protected void onCalculateSize() {
+            super.onCalculateSize();
+            if (matchPill == null) height += (height - theme.scale(4) * 2) * 0.25;
+            // (pill panels: half the gap under the title pill -- with the first row's own half-gap above its pill, the
+            //  title sits exactly one pill gap above the first pill, as the pills sit apart from each other)
+            if (matchPill == null && padding == 0) height -= theme.scale(2);
+        }
+
         @Override
         protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
             MeteorGuiTheme theme = theme();
             double inset = theme.scale(4); // (the bottom inset is the gap between the pill and the card)
-            double h = height - inset * 2;
+            double h = height - inset * 2 + (padding == 0 ? theme.scale(2) : 0);   // (pill panels: bottom inset halved, the pill's own size kept)
 
             WWidget m = matchPill;
             if (m != null && m.width > 0 && m.height > 0) {

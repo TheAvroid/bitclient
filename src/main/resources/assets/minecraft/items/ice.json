@@ -1,0 +1,32 @@
+{
+ "model": {
+  "type": "minecraft:condition",
+  "property": "bitclient:voxel",
+  "on_true": {
+   "type": "minecraft:select",
+   "property": "minecraft:display_context",
+   "cases": [
+    {
+     "when": [
+      "firstperson_righthand",
+      "firstperson_lefthand",
+      "thirdperson_righthand",
+      "thirdperson_lefthand"
+     ],
+     "model": {
+      "type": "minecraft:model",
+      "model": "bitclient:block/ice_voxel"
+     }
+    }
+   ],
+   "fallback": {
+    "type": "minecraft:model",
+    "model": "minecraft:block/ice"
+   }
+  },
+  "on_false": {
+   "type": "minecraft:model",
+   "model": "minecraft:block/ice"
+  }
+ }
+}

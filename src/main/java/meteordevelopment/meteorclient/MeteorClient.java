@@ -148,6 +148,38 @@ public class MeteorClient implements ClientModInitializer {
         }));
     }
 
+    private static boolean bitclientIconSet;
+
+    /**
+     * BitClient: the window's icon -- and so the TASKBAR's -- is the mango (user 2026-12-04: "can you change our minecraft
+     * icon in the taskbar to the mango icon?"), the same picture as the bitclient shortcut (bitclient/mango_view3.ico, its
+     * sizes as assets/bitclient/icon/mango_N.png). Set once, on the first tick: Minecraft sets its grass block when the
+     * window opens, before any tick, and never again. Through Window's own (private) SDL icon code.
+     */
+    private static void bitclientIcon() {
+        if (bitclientIconSet) return;
+        bitclientIconSet = true;
+        try {
+            java.util.List<net.minecraft.server.packs.resources.IoSupplier<java.io.InputStream>> icons = new java.util.ArrayList<>();
+            for (int size : new int[] {256, 128, 64, 48, 32, 24, 16}) {
+                String res = "/assets/bitclient/icon/mango_" + size + ".png";
+                if (MeteorClient.class.getResource(res) != null) {
+                    icons.add(() -> MeteorClient.class.getResourceAsStream(res));
+                } else {   // (a live swap into a game started from an older jar: the PNGs from the source tree)
+                    java.nio.file.Path file = java.nio.file.Path.of("C:/voxelbit/bitclient/source/src/main/resources" + res);
+                    if (java.nio.file.Files.exists(file)) icons.add(net.minecraft.server.packs.resources.IoSupplier.create(file));
+                }
+            }
+            if (icons.isEmpty()) return;
+            java.lang.reflect.Method set = com.mojang.blaze3d.platform.Window.class.getDeclaredMethod("setIcon", java.util.List.class);
+            set.setAccessible(true);
+            set.invoke(mc.getWindow(), icons);
+            LOG.info("BitClient: window icon = the mango ({} sizes)", icons.size());
+        } catch (Throwable t) {
+            LOG.warn("BitClient: could not set the mango window icon", t);
+        }
+    }
+
     @EventHandler
     private void onTick(TickEvent.Post event) {
         meteordevelopment.meteorclient.systems.config.BitClientDefaults.applyOnce();
@@ -157,10 +189,14 @@ public class MeteorClient implements ClientModInitializer {
         if (mc.player != null) meteordevelopment.meteorclient.voxel.BaritoneBits.tick();   // Baritone: safer defaults once, speed for the ETA
         meteordevelopment.meteorclient.voxel.CraftBot.tick();                                // /craft pickaxe -- the bot makes it from scratch
         meteordevelopment.meteorclient.voxel.CaveFullbright.tick();                          // Fullbright on in caves, off out of them
+        bitclientIcon();                                                                     // the window / taskbar icon = the mango
         meteordevelopment.meteorclient.voxel.TunnelMining.tick();                           // /mine underground: straight tunnels + shafts only
+        meteordevelopment.meteorclient.voxel.FarmHelp.tick();                              // /farm: seeds up from the bag, land by the water hoed
         meteordevelopment.meteorclient.voxel.VeinFinish.tick();                            // /mine finishes the whole vein before moving on
+        meteordevelopment.meteorclient.voxel.MineFluidSeal.tick();                         // /mine seals the water / lava round a target first (Baritone won't break it wet)
         meteordevelopment.meteorclient.voxel.MobGuard.tick();                              // every Baritone walk keeps clear of hostile mobs (before the hunt: it waits on this)
         meteordevelopment.meteorclient.voxel.TopClimb.tick();                               // /top -- builds straight up (jump, place, dig over the head)
+        meteordevelopment.meteorclient.voxel.DigDown.tick();                                // /down -- digs straight down (stops before lava, water, caves)
         meteordevelopment.meteorclient.voxel.MeatFinder.tick();                              // /find meat -- the bot walks you to the nearest food animal
         if (mc.player != null) meteordevelopment.meteorclient.voxel.BuildPlacer.stickTick();   // Litematica tool HUD off; stick put away -> selection cleared
 
@@ -202,6 +238,11 @@ public class MeteorClient implements ClientModInitializer {
                 // (tests, 2026-12-04: the inventory hold -- open / close your inventory, and log where you are + who drives)
                 else if (line.equals("!inventory")) mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
                 else if (line.equals("!close")) mc.gui.setScreen(null);
+                else if (line.startsWith("!toggle ")) { // (tests, 2026-12-04: a module on / off as its keybind does, e.g. "!toggle freecam")
+                    meteordevelopment.meteorclient.systems.modules.Module m = meteordevelopment.meteorclient.systems.modules.Modules.get().get(line.substring(8).strip());
+                    if (m != null) m.toggle();
+                    LOG.info("BitClient remote toggle: {} -> {}", line.substring(8).strip(), m == null ? "no such module" : m.isActive());
+                }
                 else if (line.equals("!where")) LOG.info("BitClient where: {} {} {} screen={} control={}", Math.round(mc.player.getX() * 10) / 10.0,
                     Math.round(mc.player.getY() * 10) / 10.0, Math.round(mc.player.getZ() * 10) / 10.0, mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName(),
                     baritone.api.BaritoneAPI.getProvider().getPrimaryBaritone().getPathingControlManager().mostRecentInControl().map(p -> p.displayName()).orElse("none"));
@@ -470,6 +511,11 @@ public class MeteorClient implements ClientModInitializer {
         } else if (event.action == KeyAction.Press) altClean = false;
         if (event.action == KeyAction.Press && KeyBinds.OPEN_GUI.matches(event.input)) {
             toggleGui();
+        }
+        // BitClient: J -- the redstone torch, voxelbit's (10 cm voxels, red flame) <-> vanilla's; in game only.
+        if (event.action == KeyAction.Press && KeyBinds.TORCH_SWAP.matches(event.input) && mc.gui.screen() == null && mc.level != null) {
+            meteordevelopment.meteorclient.voxel.VoxelTorchSwap.toggle();
+            event.cancel();
         }
         // BitClient: L -- voxelbit's HAND ITEM panel (the held stone pick's pose); L again (or Esc) closes it. Taken
         // before vanilla sees it, so it does not also open the advancements (which share L until rebound).

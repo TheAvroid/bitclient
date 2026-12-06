@@ -22,7 +22,6 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.systems.modules.Categories;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import meteordevelopment.meteorclient.systems.modules.movement.GUIMove;
 import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.misc.input.Input;
 import meteordevelopment.meteorclient.utils.misc.input.KeyAction;
@@ -472,9 +471,7 @@ public class Freecam extends Module {
     }
 
     private boolean checkGuiMove() {
-        GUIMove guiMove = Modules.get().get(GUIMove.class);
-        if (mc.gui.screen() != null && !guiMove.isActive()) return true;
-        return (mc.gui.screen() != null && guiMove.isActive() && guiMove.skip());
+        return mc.gui.screen() != null; // (BitClient: GUI Move removed -- a screen always holds the freecam still)
     }
 
     public void changeLookDirection(double deltaX, double deltaY) {

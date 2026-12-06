@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/tinted_cross",
+ "textures": {
+  "cross": "bitclient:block/plant_voxel/large_fern_bottom_far",
+  "particle": "minecraft:block/large_fern_bottom"
+ }
+}

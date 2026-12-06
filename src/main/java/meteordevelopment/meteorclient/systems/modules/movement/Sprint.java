@@ -152,7 +152,8 @@ public class Sprint extends Module {
     }
 
     public boolean shouldSprint() {
-        if (mc.gui.screen() != null && !Modules.get().get(GUIMove.class).sprint.get()) return false;
+        // (BitClient: GUI Move removed. Its "sprint" option -- on by default, read even with the module off -- kept the sprint
+        // going with a screen open; that stays the behaviour.)
 
         // BitClient: Strict = vanilla's own rule -- any forward input (LocalPlayer.hasForwardImpulse). Meteor required
         // zza > 0.8, but 26.x maps W+A / W+D onto a square (forward 0.707), so every strafe dropped the sprint and

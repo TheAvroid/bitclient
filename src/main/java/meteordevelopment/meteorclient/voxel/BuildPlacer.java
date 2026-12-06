@@ -741,6 +741,11 @@ public final class BuildPlacer {
             TopClimb.start();
             return 1;
         }));
+        // /down -- see DigDown (digs straight down, stops before lava, water, caves and bedrock)
+        dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("down").executes(ctx -> {
+            DigDown.start();
+            return 1;
+        }));
         registerBaritoneSlash(dispatcher);
         // /find meat -- see MeatFinder (added to Baritone's /find, if it registered one: the literal wins over its block argument)
         dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("find")
@@ -866,8 +871,9 @@ public final class BuildPlacer {
                     if (skip.contains(nm) || dispatcher.getRoot().getChild(nm) != null) continue;
                     dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal(nm)
                         .executes(ctx -> {
-                            if (nm.equals("stop") || nm.equals("cancel") || nm.equals("forcecancel")) { ResumeJob.stopping(); CraftBot.stop("Stopped."); MeatFinder.stop("Stopped."); TopClimb.stop("Stopped."); }
+                            if (nm.equals("stop") || nm.equals("cancel") || nm.equals("forcecancel")) { ResumeJob.stopping(); CraftBot.stop("Stopped."); MeatFinder.stop("Stopped."); TopClimb.stop("Stopped."); DigDown.stop("Stopped."); FarmHelp.stop(); }
                             else ResumeJob.baritoneLine(nm, l -> baritoneRun(exec, mgr, l));
+                            if (!nm.equals("farm")) FarmHelp.stop();   // (another bot job: the /farm run ends, its settings go back)
                             baritoneRun(exec, mgr, nm);
                             return 1;
                         })
@@ -881,18 +887,29 @@ public final class BuildPlacer {
                                     st.forEach(off::suggest);
                                 } catch (Throwable ignored) {
                                 }
+                                if (nm.equals("find")) {   // (this server's waypoints too -- /find <waypoint>)
+                                    String low = rem.toLowerCase(java.util.Locale.ROOT);
+                                    var whole = b.createOffset(b.getStart());   // (a name may have spaces: it replaces all that is typed)
+                                    for (meteordevelopment.meteorclient.systems.waypoints.Waypoint w : meteordevelopment.meteorclient.systems.waypoints.Waypoints.get())
+                                        if (meteordevelopment.meteorclient.systems.waypoints.Waypoints.checkDimension(w) && w.name.get().toLowerCase(java.util.Locale.ROOT).startsWith(low))
+                                            whole.suggest(w.name.get());
+                                    off.add(whole);
+                                }
                                 return off.buildFuture();
                             })
                             .executes(ctx -> {
                                 String rest = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "args");
-                                if (nm.equals("find") && !rest.isBlank()) findGrouped(rest.trim()); // (grouped -- see findGrouped)
+                                if (!nm.equals("farm")) FarmHelp.stop();   // (another bot job: the /farm run ends, its settings go back)
+                                if (nm.equals("find") && !rest.isBlank()) { // (a waypoint first -- see goToWaypoint; else blocks, grouped -- see findGrouped)
+                                    if (!goToWaypoint(rest.trim(), "/find " + rest.trim())) findGrouped(rest.trim());
+                                }
                                 else if (nm.equals("mine") && rest.trim().matches("(?i)\\d+\\s+logs?")) mineLogs(Integer.parseInt(rest.trim().split("\\s+")[0])); // (/mine 10 log)
                                 else if (nm.equals("mine")) {
                                     String line = "mine " + mineArgs(rest); // (count anywhere -- see mineArgs)
                                     ResumeJob.baritoneLine(line, l -> baritoneRun(exec, mgr, l));
                                     baritoneRun(exec, mgr, line);
                                 } else {
-                                    if (nm.equals("stop") || nm.equals("cancel") || nm.equals("forcecancel")) { ResumeJob.stopping(); CraftBot.stop("Stopped."); MeatFinder.stop("Stopped."); TopClimb.stop("Stopped."); }
+                                    if (nm.equals("stop") || nm.equals("cancel") || nm.equals("forcecancel")) { ResumeJob.stopping(); CraftBot.stop("Stopped."); MeatFinder.stop("Stopped."); TopClimb.stop("Stopped."); DigDown.stop("Stopped."); FarmHelp.stop(); }
                                     else ResumeJob.baritoneLine(nm + " " + rest, l -> baritoneRun(exec, mgr, l));
                                     baritoneRun(exec, mgr, nm + " " + rest);
                                 }
@@ -952,6 +969,8 @@ public final class BuildPlacer {
         try {
             var b = baritone.api.BaritoneAPI.getProvider().getPrimaryBaritone();
             if (TopClimb.running()) TopClimb.stop("Stopped.");
+            if (DigDown.running()) DigDown.stop("Stopped.");
+            FarmHelp.stop();
             boolean busy = CraftBot.running() || MeatFinder.running() || b.getPathingControlManager().mostRecentInControl().isPresent()
                 || b.getPathingBehavior().isPathing();
             if (!busy) return;
@@ -973,30 +992,50 @@ public final class BuildPlacer {
      */
     private static void goHome() {
         if (mc.player == null) return;
-        meteordevelopment.meteorclient.systems.waypoints.Waypoint home = meteordevelopment.meteorclient.systems.waypoints.Waypoints.get().get("home");
-        if (home == null) {
+        if (!goToWaypoint("home", "/home")) {
             if (mc.getConnection() != null) mc.getConnection().sendCommand("home");
-            return;
         }
-        if (!meteordevelopment.meteorclient.systems.waypoints.Waypoints.checkDimension(home)) {
-            ChatUtils.info("%s", "Home: your home waypoint is in the " + home.dimension.get() + " -- take a portal there first.");
-            return;
+    }
+
+    /**
+     * /find <waypoint> (user 2026-12-05: "give me a command like /find (waypoint). so in this case it would be /find home,
+     * then the bot goes to the home waypoint"): any of this server's Meteor waypoints by name (case ignored), the way
+     * /home goes home. Checked before Baritone's block search, so a waypoint wins over a block of the same name; /find meat
+     * stays the food hunt. False when there is no such waypoint (the caller then does what it did before).
+     */
+    static boolean goToWaypoint(String name, String line) {
+        if (mc.player == null) return false;
+        // (this dimension's waypoint of that name first: "home" may be set in both)
+        meteordevelopment.meteorclient.systems.waypoints.Waypoint wp = null;
+        for (meteordevelopment.meteorclient.systems.waypoints.Waypoint w : meteordevelopment.meteorclient.systems.waypoints.Waypoints.get()) {
+            if (!w.name.get().equalsIgnoreCase(name)) continue;
+            if (meteordevelopment.meteorclient.systems.waypoints.Waypoints.checkDimension(w)) { wp = w; break; }
+            if (wp == null) wp = w;
         }
-        BlockPos at = home.getPos();
+        if (wp == null) return false;
+        String nm = wp.name.get();
+        String tag = line.startsWith("/home") ? "Home: " : "Find: ";
+        if (!meteordevelopment.meteorclient.systems.waypoints.Waypoints.checkDimension(wp)) {
+            ChatUtils.info("%s", tag + "waypoint " + nm + " is in the " + wp.dimension.get() + " -- take a portal there first.");
+            return true;
+        }
+        BlockPos at = wp.getPos();
         if (at == null) {
-            ChatUtils.info("%s", "Home: can't work out where home is from this dimension.");
-            return;
+            ChatUtils.info("%s", tag + "can't work out where " + nm + " is from this dimension.");
+            return true;
         }
         MeatFinder.stop(null);
         CraftBot.stop(null);
         TopClimb.stop(null);
-        ResumeJob.started("/home", BuildPlacer::goHome);
-        boolean sameDim = home.dimension.get() == meteordevelopment.meteorclient.utils.player.PlayerUtils.getDimension();
+        DigDown.stop(null);
+        ResumeJob.started(line, () -> goToWaypoint(name, line));
+        boolean sameDim = wp.dimension.get() == meteordevelopment.meteorclient.utils.player.PlayerUtils.getDimension();
         baritone.api.pathing.goals.Goal goal = sameDim ? new baritone.api.pathing.goals.GoalNear(at, 1)
             : new baritone.api.pathing.goals.GoalXZ(at.getX(), at.getZ());   // (a converted spot: its height means nothing here)
         baritone.api.BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoalAndPath(goal);
         int dist = (int) Math.round(Math.sqrt(mc.player.blockPosition().distSqr(sameDim ? at : new BlockPos(at.getX(), mc.player.getBlockY(), at.getZ()))));
-        ChatUtils.info("%s", "Home: heading home to " + at.getX() + " " + (sameDim ? at.getY() + " " : "") + at.getZ() + " (" + dist + " blocks) -- /stop or left Alt to end.");
+        ChatUtils.info("%s", tag + "heading to " + nm + " at " + at.getX() + " " + (sameDim ? at.getY() + " " : "") + at.getZ() + " (" + dist + " blocks) -- /stop or left Alt to end.");
+        return true;
     }
 
     private static boolean isBlock(String id) {

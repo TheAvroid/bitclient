@@ -1,0 +1,845 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "sweet_berry_bush_stage2_east2": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_east2",
+  "sweet_berry_bush_stage2_east3": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_east3",
+  "sweet_berry_bush_stage2_east4": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_east4",
+  "sweet_berry_bush_stage2_east5": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_east5",
+  "sweet_berry_bush_stage2_east6": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_east6",
+  "sweet_berry_bush_stage2_east7": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_east7",
+  "sweet_berry_bush_stage2_east8": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_east8",
+  "sweet_berry_bush_stage2_east9": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_east9",
+  "sweet_berry_bush_stage2_west1": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_west1",
+  "sweet_berry_bush_stage2_west2": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_west2",
+  "sweet_berry_bush_stage2_west3": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_west3",
+  "sweet_berry_bush_stage2_west4": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_west4",
+  "sweet_berry_bush_stage2_west5": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_west5",
+  "sweet_berry_bush_stage2_west6": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_west6",
+  "sweet_berry_bush_stage2_west7": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_west7",
+  "sweet_berry_bush_stage2_west8": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_west8",
+  "sweet_berry_bush_stage2_up1": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_up1",
+  "sweet_berry_bush_stage2_up2": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_up2",
+  "sweet_berry_bush_stage2_up3": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_up3",
+  "sweet_berry_bush_stage2_up4": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_up4",
+  "sweet_berry_bush_stage2_up6": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_up6",
+  "sweet_berry_bush_stage2_up7": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_up7",
+  "sweet_berry_bush_stage2_up8": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_up8",
+  "sweet_berry_bush_stage2_up9": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_up9",
+  "sweet_berry_bush_stage2_down0": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_down0",
+  "sweet_berry_bush_stage2_down1": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_down1",
+  "sweet_berry_bush_stage2_down2": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_down2",
+  "sweet_berry_bush_stage2_down3": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_down3",
+  "sweet_berry_bush_stage2_down4": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_down4",
+  "sweet_berry_bush_stage2_down7": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_down7",
+  "sweet_berry_bush_stage2_south2": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_south2",
+  "sweet_berry_bush_stage2_south3": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_south3",
+  "sweet_berry_bush_stage2_south4": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_south4",
+  "sweet_berry_bush_stage2_south6": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_south6",
+  "sweet_berry_bush_stage2_south7": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_south7",
+  "sweet_berry_bush_stage2_south8": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_south8",
+  "sweet_berry_bush_stage2_south9": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_south9",
+  "sweet_berry_bush_stage2_north1": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_north1",
+  "sweet_berry_bush_stage2_north2": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_north2",
+  "sweet_berry_bush_stage2_north3": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_north3",
+  "sweet_berry_bush_stage2_north4": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_north4",
+  "sweet_berry_bush_stage2_north6": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_north6",
+  "sweet_berry_bush_stage2_north7": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_north7",
+  "sweet_berry_bush_stage2_north8": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_north8",
+  "particle": "minecraft:block/sweet_berry_bush_stage2"
+ },
+ "elements": [
+  {
+   "from": [
+    3.2,
+    4.8,
+    1.6
+   ],
+   "to": [
+    3.2,
+    12.8,
+    14.4
+   ],
+   "faces": {
+    "east": {
+     "texture": "#sweet_berry_bush_stage2_east2",
+     "cullface": "east"
+    }
+   }
+  },
+  {
+   "from": [
+    4.8,
+    1.6,
+    3.2
+   ],
+   "to": [
+    4.8,
+    12.8,
+    12.8
+   ],
+   "faces": {
+    "east": {
+     "texture": "#sweet_berry_bush_stage2_east3",
+     "cullface": "east"
+    }
+   }
+  },
+  {
+   "from": [
+    6.4,
+    3.2,
+    4.8
+   ],
+   "to": [
+    6.4,
+    12.8,
+    11.2
+   ],
+   "faces": {
+    "east": {
+     "texture": "#sweet_berry_bush_stage2_east4",
+     "cullface": "east"
+    }
+   }
+  },
+  {
+   "from": [
+    8.0,
+    12.8,
+    6.4
+   ],
+   "to": [
+    8.0,
+    14.4,
+    9.6
+   ],
+   "faces": {
+    "east": {
+     "texture": "#sweet_berry_bush_stage2_east5",
+     "cullface": "east"
+    }
+   }
+  },
+  {
+   "from": [
+    9.6,
+    0.0,
+    6.4
+   ],
+   "to": [
+    9.6,
+    12.8,
+    9.6
+   ],
+   "faces": {
+    "east": {
+     "texture": "#sweet_berry_bush_stage2_east6",
+     "cullface": "east"
+    }
+   }
+  },
+  {
+   "from": [
+    11.2,
+    1.6,
+    4.8
+   ],
+   "to": [
+    11.2,
+    14.4,
+    11.2
+   ],
+   "faces": {
+    "east": {
+     "texture": "#sweet_berry_bush_stage2_east7",
+     "cullface": "east"
+    }
+   }
+  },
+  {
+   "from": [
+    12.8,
+    0.0,
+    3.2
+   ],
+   "to": [
+    12.8,
+    9.6,
+    12.8
+   ],
+   "faces": {
+    "east": {
+     "texture": "#sweet_berry_bush_stage2_east8",
+     "cullface": "east"
+    }
+   }
+  },
+  {
+   "from": [
+    14.4,
+    1.6,
+    1.6
+   ],
+   "to": [
+    14.4,
+    11.2,
+    14.4
+   ],
+   "faces": {
+    "east": {
+     "texture": "#sweet_berry_bush_stage2_east9",
+     "cullface": "east"
+    }
+   }
+  },
+  {
+   "from": [
+    1.6,
+    4.8,
+    1.6
+   ],
+   "to": [
+    1.6,
+    12.8,
+    14.4
+   ],
+   "faces": {
+    "west": {
+     "texture": "#sweet_berry_bush_stage2_west1",
+     "cullface": "west"
+    }
+   }
+  },
+  {
+   "from": [
+    3.2,
+    1.6,
+    3.2
+   ],
+   "to": [
+    3.2,
+    12.8,
+    12.8
+   ],
+   "faces": {
+    "west": {
+     "texture": "#sweet_berry_bush_stage2_west2",
+     "cullface": "west"
+    }
+   }
+  },
+  {
+   "from": [
+    4.8,
+    3.2,
+    4.8
+   ],
+   "to": [
+    4.8,
+    12.8,
+    11.2
+   ],
+   "faces": {
+    "west": {
+     "texture": "#sweet_berry_bush_stage2_west3",
+     "cullface": "west"
+    }
+   }
+  },
+  {
+   "from": [
+    6.4,
+    1.6,
+    6.4
+   ],
+   "to": [
+    6.4,
+    14.4,
+    9.6
+   ],
+   "faces": {
+    "west": {
+     "texture": "#sweet_berry_bush_stage2_west4",
+     "cullface": "west"
+    }
+   }
+  },
+  {
+   "from": [
+    8.0,
+    0.0,
+    6.4
+   ],
+   "to": [
+    8.0,
+    1.6,
+    9.6
+   ],
+   "faces": {
+    "west": {
+     "texture": "#sweet_berry_bush_stage2_west5",
+     "cullface": "west"
+    }
+   }
+  },
+  {
+   "from": [
+    9.6,
+    1.6,
+    4.8
+   ],
+   "to": [
+    9.6,
+    14.4,
+    11.2
+   ],
+   "faces": {
+    "west": {
+     "texture": "#sweet_berry_bush_stage2_west6",
+     "cullface": "west"
+    }
+   }
+  },
+  {
+   "from": [
+    11.2,
+    0.0,
+    3.2
+   ],
+   "to": [
+    11.2,
+    9.6,
+    12.8
+   ],
+   "faces": {
+    "west": {
+     "texture": "#sweet_berry_bush_stage2_west7",
+     "cullface": "west"
+    }
+   }
+  },
+  {
+   "from": [
+    12.8,
+    1.6,
+    1.6
+   ],
+   "to": [
+    12.8,
+    11.2,
+    14.4
+   ],
+   "faces": {
+    "west": {
+     "texture": "#sweet_berry_bush_stage2_west8",
+     "cullface": "west"
+    }
+   }
+  },
+  {
+   "from": [
+    11.2,
+    1.6,
+    3.2
+   ],
+   "to": [
+    12.8,
+    1.6,
+    12.8
+   ],
+   "faces": {
+    "up": {
+     "texture": "#sweet_berry_bush_stage2_up1",
+     "cullface": "up"
+    }
+   }
+  },
+  {
+   "from": [
+    3.2,
+    3.2,
+    3.2
+   ],
+   "to": [
+    4.8,
+    3.2,
+    12.8
+   ],
+   "faces": {
+    "up": {
+     "texture": "#sweet_berry_bush_stage2_up2",
+     "cullface": "up"
+    }
+   }
+  },
+  {
+   "from": [
+    12.8,
+    4.8,
+    1.6
+   ],
+   "to": [
+    14.4,
+    4.8,
+    14.4
+   ],
+   "faces": {
+    "up": {
+     "texture": "#sweet_berry_bush_stage2_up3",
+     "cullface": "up"
+    }
+   }
+  },
+  {
+   "from": [
+    1.6,
+    6.4,
+    1.6
+   ],
+   "to": [
+    3.2,
+    6.4,
+    14.4
+   ],
+   "faces": {
+    "up": {
+     "texture": "#sweet_berry_bush_stage2_up4",
+     "cullface": "up"
+    }
+   }
+  },
+  {
+   "from": [
+    11.2,
+    9.6,
+    3.2
+   ],
+   "to": [
+    12.8,
+    9.6,
+    12.8
+   ],
+   "faces": {
+    "up": {
+     "texture": "#sweet_berry_bush_stage2_up6",
+     "cullface": "up"
+    }
+   }
+  },
+  {
+   "from": [
+    12.8,
+    11.2,
+    1.6
+   ],
+   "to": [
+    14.4,
+    11.2,
+    14.4
+   ],
+   "faces": {
+    "up": {
+     "texture": "#sweet_berry_bush_stage2_up7",
+     "cullface": "up"
+    }
+   }
+  },
+  {
+   "from": [
+    1.6,
+    12.8,
+    1.6
+   ],
+   "to": [
+    9.6,
+    12.8,
+    14.4
+   ],
+   "faces": {
+    "up": {
+     "texture": "#sweet_berry_bush_stage2_up8",
+     "cullface": "up"
+    }
+   }
+  },
+  {
+   "from": [
+    6.4,
+    14.4,
+    4.8
+   ],
+   "to": [
+    11.2,
+    14.4,
+    11.2
+   ],
+   "faces": {
+    "up": {
+     "texture": "#sweet_berry_bush_stage2_up9",
+     "cullface": "up"
+    }
+   }
+  },
+  {
+   "from": [
+    8.0,
+    0.0,
+    3.2
+   ],
+   "to": [
+    12.8,
+    0.0,
+    12.8
+   ],
+   "faces": {
+    "down": {
+     "texture": "#sweet_berry_bush_stage2_down0",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    3.2,
+    1.6,
+    1.6
+   ],
+   "to": [
+    14.4,
+    1.6,
+    14.4
+   ],
+   "faces": {
+    "down": {
+     "texture": "#sweet_berry_bush_stage2_down1",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    4.8,
+    3.2,
+    3.2
+   ],
+   "to": [
+    12.8,
+    3.2,
+    12.8
+   ],
+   "faces": {
+    "down": {
+     "texture": "#sweet_berry_bush_stage2_down2",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    1.6,
+    4.8,
+    1.6
+   ],
+   "to": [
+    3.2,
+    4.8,
+    14.4
+   ],
+   "faces": {
+    "down": {
+     "texture": "#sweet_berry_bush_stage2_down3",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    3.2,
+    6.4,
+    1.6
+   ],
+   "to": [
+    14.4,
+    6.4,
+    14.4
+   ],
+   "faces": {
+    "down": {
+     "texture": "#sweet_berry_bush_stage2_down4",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    1.6,
+    11.2,
+    1.6
+   ],
+   "to": [
+    3.2,
+    11.2,
+    14.4
+   ],
+   "faces": {
+    "down": {
+     "texture": "#sweet_berry_bush_stage2_down7",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    1.6,
+    1.6,
+    3.2
+   ],
+   "to": [
+    14.4,
+    12.8,
+    3.2
+   ],
+   "faces": {
+    "south": {
+     "texture": "#sweet_berry_bush_stage2_south2",
+     "cullface": "south"
+    }
+   }
+  },
+  {
+   "from": [
+    3.2,
+    0.0,
+    4.8
+   ],
+   "to": [
+    12.8,
+    12.8,
+    4.8
+   ],
+   "faces": {
+    "south": {
+     "texture": "#sweet_berry_bush_stage2_south3",
+     "cullface": "south"
+    }
+   }
+  },
+  {
+   "from": [
+    4.8,
+    1.6,
+    6.4
+   ],
+   "to": [
+    11.2,
+    14.4,
+    6.4
+   ],
+   "faces": {
+    "south": {
+     "texture": "#sweet_berry_bush_stage2_south4",
+     "cullface": "south"
+    }
+   }
+  },
+  {
+   "from": [
+    6.4,
+    0.0,
+    9.6
+   ],
+   "to": [
+    9.6,
+    14.4,
+    9.6
+   ],
+   "faces": {
+    "south": {
+     "texture": "#sweet_berry_bush_stage2_south6",
+     "cullface": "south"
+    }
+   }
+  },
+  {
+   "from": [
+    4.8,
+    1.6,
+    11.2
+   ],
+   "to": [
+    11.2,
+    14.4,
+    11.2
+   ],
+   "faces": {
+    "south": {
+     "texture": "#sweet_berry_bush_stage2_south7",
+     "cullface": "south"
+    }
+   }
+  },
+  {
+   "from": [
+    3.2,
+    0.0,
+    12.8
+   ],
+   "to": [
+    12.8,
+    12.8,
+    12.8
+   ],
+   "faces": {
+    "south": {
+     "texture": "#sweet_berry_bush_stage2_south8",
+     "cullface": "south"
+    }
+   }
+  },
+  {
+   "from": [
+    1.6,
+    1.6,
+    14.4
+   ],
+   "to": [
+    14.4,
+    12.8,
+    14.4
+   ],
+   "faces": {
+    "south": {
+     "texture": "#sweet_berry_bush_stage2_south9",
+     "cullface": "south"
+    }
+   }
+  },
+  {
+   "from": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "to": [
+    14.4,
+    12.8,
+    1.6
+   ],
+   "faces": {
+    "north": {
+     "texture": "#sweet_berry_bush_stage2_north1",
+     "cullface": "north"
+    }
+   }
+  },
+  {
+   "from": [
+    3.2,
+    0.0,
+    3.2
+   ],
+   "to": [
+    12.8,
+    12.8,
+    3.2
+   ],
+   "faces": {
+    "north": {
+     "texture": "#sweet_berry_bush_stage2_north2",
+     "cullface": "north"
+    }
+   }
+  },
+  {
+   "from": [
+    4.8,
+    1.6,
+    4.8
+   ],
+   "to": [
+    11.2,
+    14.4,
+    4.8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#sweet_berry_bush_stage2_north3",
+     "cullface": "north"
+    }
+   }
+  },
+  {
+   "from": [
+    6.4,
+    0.0,
+    6.4
+   ],
+   "to": [
+    9.6,
+    14.4,
+    6.4
+   ],
+   "faces": {
+    "north": {
+     "texture": "#sweet_berry_bush_stage2_north4",
+     "cullface": "north"
+    }
+   }
+  },
+  {
+   "from": [
+    4.8,
+    1.6,
+    9.6
+   ],
+   "to": [
+    11.2,
+    14.4,
+    9.6
+   ],
+   "faces": {
+    "north": {
+     "texture": "#sweet_berry_bush_stage2_north6",
+     "cullface": "north"
+    }
+   }
+  },
+  {
+   "from": [
+    3.2,
+    0.0,
+    11.2
+   ],
+   "to": [
+    12.8,
+    12.8,
+    11.2
+   ],
+   "faces": {
+    "north": {
+     "texture": "#sweet_berry_bush_stage2_north7",
+     "cullface": "north"
+    }
+   }
+  },
+  {
+   "from": [
+    1.6,
+    1.6,
+    12.8
+   ],
+   "to": [
+    14.4,
+    12.8,
+    12.8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#sweet_berry_bush_stage2_north8",
+     "cullface": "north"
+    }
+   }
+  }
+ ]
+}

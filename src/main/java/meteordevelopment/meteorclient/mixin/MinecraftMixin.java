@@ -218,6 +218,7 @@ public abstract class MinecraftMixin implements IMinecraft {
 
         Utils.frameTime = (time - lastTime) / 1000.0;
         lastTime = time;
+        meteordevelopment.meteorclient.voxel.FlameClock.frame();   // BitClient: the voxel torch's flame at 24 fps
     }
 
     // Multitask

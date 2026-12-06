@@ -513,8 +513,10 @@ public class NoRender extends Module {
         return isActive() && particles.get().contains(type);
     }
 
+    /** (Only LevelExtractorMixin's HEAD of extractBlockDestroyAnimation asks: true = skip vanilla's extraction.) BitClient:
+     *  VoxelCarve fills the frame's crack list itself -- the blocks it carves 1 voxel deep left out (user 2026-12-05). */
     public boolean noBlockBreakOverlay() {
-        return isActive() && noBlockBreakOverlay.get();
+        return isActive() && noBlockBreakOverlay.get() || meteordevelopment.meteorclient.voxel.VoxelCarve.extractOverlay();
     }
 
     public boolean noBeaconBeams() {

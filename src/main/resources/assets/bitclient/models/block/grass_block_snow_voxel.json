@@ -1,0 +1,9 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "particle": "bitclient:block/grass_voxel/bottom",
+  "bottom": "bitclient:block/grass_voxel/bottom",
+  "side": "bitclient:block/grass_voxel/snow_side",
+  "top": "bitclient:block/grass_voxel/top"
+ }
+}

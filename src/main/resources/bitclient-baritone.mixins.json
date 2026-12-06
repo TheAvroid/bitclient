@@ -6,7 +6,8 @@
   "client": [
     "ComeCommandMixin",
     "FavoringMixin",
-    "AStarPathFinderMixin"
+    "AStarPathFinderMixin",
+    "PathRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

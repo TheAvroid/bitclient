@@ -18,6 +18,7 @@ import net.minecraft.world.entity.animal.chicken.Chicken;
 public class VoxelChickenRenderer extends VoxelAnimalRenderer<Chicken> {
     public VoxelChickenRenderer(EntityRendererProvider.Context context) {
         super(context, 0.3F);
+        VoxelMobSwitch.pair(this, new net.minecraft.client.renderer.entity.ChickenRenderer(context));   // (J: vanilla's)
     }
 
     @Override

@@ -1,0 +1,50 @@
+{
+ "model": {
+  "type": "minecraft:condition",
+  "property": "bitclient:voxel",
+  "on_true": {
+   "type": "minecraft:select",
+   "property": "minecraft:display_context",
+   "cases": [
+    {
+     "when": [
+      "firstperson_righthand",
+      "firstperson_lefthand",
+      "thirdperson_righthand",
+      "thirdperson_lefthand"
+     ],
+     "model": {
+      "type": "minecraft:model",
+      "model": "bitclient:block/spruce_leaves_voxel",
+      "tints": [
+       {
+        "type": "minecraft:constant",
+        "value": -10380959
+       }
+      ]
+     }
+    }
+   ],
+   "fallback": {
+    "type": "minecraft:model",
+    "model": "minecraft:block/spruce_leaves",
+    "tints": [
+     {
+      "type": "minecraft:constant",
+      "value": -10380959
+     }
+    ]
+   }
+  },
+  "on_false": {
+   "type": "minecraft:model",
+   "model": "minecraft:block/spruce_leaves",
+   "tints": [
+    {
+     "type": "minecraft:constant",
+     "value": -10380959
+    }
+   ]
+  }
+ }
+}

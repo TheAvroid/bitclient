@@ -18,19 +18,22 @@ public class KeyBinds {
     public static KeyMapping HAND_ITEM = new KeyMapping("key.bitclient.hand-item", InputConstants.Type.KEYBOARD, InputConstants.KEY_L, CATEGORY);
     /** BitClient: B opens the BUILDS menu -- pick a schematic for a hologram, right click places it (BuildPlacer; user 2026-12-03). */
     public static KeyMapping PLACE_BUILD = new KeyMapping("key.bitclient.place-build", InputConstants.Type.KEYBOARD, InputConstants.KEY_B, CATEGORY);
+    /** BitClient: J swaps the redstone torch between voxelbit's (10 cm voxels, red flame) and vanilla's (VoxelTorchSwap; user 2026-12-05). */
+    public static KeyMapping TORCH_SWAP = new KeyMapping("key.bitclient.torch-swap", InputConstants.Type.KEYBOARD, InputConstants.KEY_J, CATEGORY);
 
     private KeyBinds() {
     }
 
     public static KeyMapping[] apply(KeyMapping[] binds) {
         // Add key binding
-        KeyMapping[] newBinds = new KeyMapping[binds.length + 4];
+        KeyMapping[] newBinds = new KeyMapping[binds.length + 5];
 
         System.arraycopy(binds, 0, newBinds, 0, binds.length);
         newBinds[binds.length] = OPEN_GUI;
         newBinds[binds.length + 1] = OPEN_COMMANDS;
         newBinds[binds.length + 2] = HAND_ITEM;
         newBinds[binds.length + 3] = PLACE_BUILD;
+        newBinds[binds.length + 4] = TORCH_SWAP;
 
         return newBinds;
     }

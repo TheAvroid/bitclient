@@ -29,6 +29,6 @@ public abstract class ServerPlayerMixin extends LivingEntity {
 
         Anchor module = Modules.get().get(Anchor.class);
         if (module.isActive() && module.cancelJump) ci.cancel();
-        else if (Modules.get().get(Scaffold.class).towering()) ci.cancel();
+        // (Scaffold removed 2026-12-04 -- no towering)
     }
 }

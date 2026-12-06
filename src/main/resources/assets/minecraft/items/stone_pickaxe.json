@@ -1,6 +1,14 @@
 {
  "model": {
-  "type": "minecraft:model",
-  "model": "bitclient:item/stone_pick"
+  "type": "minecraft:condition",
+  "property": "bitclient:voxel",
+  "on_true": {
+   "type": "minecraft:model",
+   "model": "bitclient:item/stone_pick"
+  },
+  "on_false": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/stone_pickaxe"
+  }
  }
 }

@@ -71,10 +71,12 @@ public abstract class VoxelAnimalRenderer<T extends LivingEntity> extends Entity
             mem[1] = Float.floatToIntBits(now);
         }
         state.clipSeconds = (now - Float.intBitsToFloat(mem[1])) / 20.0;
+        VoxelMobSwitch.extract(this, entity, state, partialTicks);   // (J on vanilla: vanilla's state too)
     }
 
     @Override
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (VoxelMobSwitch.submit(this, state, poseStack, collector, camera)) return;   // J on vanilla: vanilla drew it
         VoxelModels.Species species = VoxelModels.get(state.species);
         if (species != null) {
             VoxelModels.Frame frame = species.clips[state.clip].at(state.clipSeconds);

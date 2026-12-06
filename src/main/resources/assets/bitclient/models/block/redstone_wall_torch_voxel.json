@@ -1,0 +1,326 @@
+{
+ "ambientocclusion": false,
+ "textures": {
+  "particle": "minecraft:block/redstone_torch",
+  "c195": "bitclient:block/redstone_torch_voxel/c195",
+  "c196": "bitclient:block/redstone_torch_voxel/c196",
+  "c197": "bitclient:block/redstone_torch_voxel/c197",
+  "c198": "bitclient:block/redstone_torch_voxel/c198",
+  "tip": "bitclient:block/redstone_torch_voxel/tip"
+ },
+ "elements": [
+  {
+   "from": [
+    -0.8,
+    5.1,
+    7.2
+   ],
+   "to": [
+    0.8,
+    6.7,
+    8.8
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#c197"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#c197"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#c197"
+    },
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#c197"
+    }
+   },
+   "rotation": {
+    "origin": [
+     0,
+     3.5,
+     8
+    ],
+    "axis": "z",
+    "angle": -22.5
+   }
+  },
+  {
+   "from": [
+    -0.8,
+    6.7,
+    7.2
+   ],
+   "to": [
+    0.8,
+    8.3,
+    8.8
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#c196"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#c196"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#c196"
+    },
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#c196"
+    }
+   },
+   "rotation": {
+    "origin": [
+     0,
+     3.5,
+     8
+    ],
+    "axis": "z",
+    "angle": -22.5
+   }
+  },
+  {
+   "from": [
+    -0.8,
+    8.3,
+    7.2
+   ],
+   "to": [
+    0.8,
+    9.9,
+    8.8
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#c195"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#c195"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#c195"
+    },
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#c195"
+    }
+   },
+   "rotation": {
+    "origin": [
+     0,
+     3.5,
+     8
+    ],
+    "axis": "z",
+    "angle": -22.5
+   }
+  },
+  {
+   "from": [
+    -0.8,
+    3.5,
+    7.2
+   ],
+   "to": [
+    0.8,
+    5.1,
+    8.8
+   ],
+   "faces": {
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#c198"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#c198"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#c198"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#c198"
+    },
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#c198"
+    }
+   },
+   "rotation": {
+    "origin": [
+     0,
+     3.5,
+     8
+    ],
+    "axis": "z",
+    "angle": -22.5
+   }
+  },
+  {
+   "from": [
+    -0.8,
+    9.9,
+    7.2
+   ],
+   "to": [
+    0.8,
+    11.5,
+    8.8
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#tip"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#tip"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#tip"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#tip"
+    },
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#tip"
+    }
+   },
+   "rotation": {
+    "origin": [
+     0,
+     3.5,
+     8
+    ],
+    "axis": "z",
+    "angle": -22.5
+   }
+  }
+ ]
+}

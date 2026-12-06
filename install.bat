@@ -8,5 +8,9 @@ call "%~dp0gradlew.bat" build --no-daemon --console=plain -q
 if errorlevel 1 (echo BUILD FAILED & exit /b 1)
 copy /y "%~dp0build\libs\bitclient-26.3-local.jar" "%MODS%\bitclient-26.3-local.jar" >nul
 if errorlevel 1 (echo COPY FAILED - is the game still running? & exit /b 1)
+rem voxelbit's assets ship in their own file (a required resource pack BitClient loads from .minecraft\bitclient)
+if not exist "%MODS%\..\bitclient" mkdir "%MODS%\..\bitclient"
+copy /y "%~dp0build\libs\voxelbit-assets.zip" "%MODS%\..\bitclient\voxelbit-assets.zip" >nul
+if errorlevel 1 (echo ASSET COPY FAILED & exit /b 1)
 "%JAVA_HOME%\bin\java.exe" "%~dp0hotswap\HotSwap.java" "%~dp0build\classes\java\main" "%~dp0build\hotswap-state.properties" 5005 --baseline
 echo Installed. Next launch runs this build.

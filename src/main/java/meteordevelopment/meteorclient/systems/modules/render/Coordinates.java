@@ -76,7 +76,10 @@ public class Coordinates extends Module {
                     int k = b / 45;
                     boolean card = k % 2 == 0;
                     double top = card ? labY : labY + 5 * u, px = (card ? 22 : 15) * u;
-                    if (k == 0 || !invertLabel(event.graphics, POINTS[k], x, top, px, (card ? 0.95 : 0.7) * a)) {
+                    // (the N: the same Jost image, size and height as E/S/W -- user 2026-12-04: "put north as the same size
+                    //  as the other letters... up top like the other letters, keep it red" -- tinted red, not inverted)
+                    if (k == 0 && redLabel(event.graphics, POINTS[k], x, top, px, a, u)) {
+                    } else if (k == 0 || !invertLabel(event.graphics, POINTS[k], x, top, px, (card ? 0.95 : 0.7) * a)) {
                         if (k == 0) color.set(255, 64, 64, (int) (255 * a));
                         else color.set(238, 240, 244, (int) (255 * (card ? 0.95 : 0.7) * a));
                         label(r, POINTS[k], x, top, px, a);
@@ -91,10 +94,11 @@ public class Coordinates extends Module {
 
         // The coordinates: the block your feet are in.
         String where = Mth.floor(mc.player.getX()) + "  " + Mth.floor(mc.player.getY()) + "  " + Mth.floor(mc.player.getZ());
-        double scale = 18 * u / Math.max(1, r.textHeight(false, 1));
+        // (25% smaller -- user 2026-12-04: "make these numbers 25% smaller"; was 18 u)
+        double scale = 13.5 * u / Math.max(1, r.textHeight(false, 1));
         double w = r.textWidth(where, false, scale);
         double tx = Math.floor(cx - w / 2);
-        shadow(r, where, tx, y, scale, 1.8 * u, 20);
+        shadow(r, where, tx, y, scale, 1.35 * u, 20);
         color.set(196, 204, 214, (int) (255 * 0.95));
         r.text(where, tx, Math.floor(y), color, false, scale);
 
@@ -115,13 +119,28 @@ public class Coordinates extends Module {
      * into an image (coverage as grey, for the crosshair's blend) and kept. False if it could not be made.
      */
     private static boolean invertLabel(net.minecraft.client.gui.GuiGraphicsExtractor g, String text, double x, double top, double px, double a) {
-        Label l = labelImage(text, (int) Math.round(px));
+        Label l = labelImage(text, (int) Math.round(px), false);
         if (l == null) return false;
         int v = (int) Math.round(255 * Mth.clamp(a, 0, 1));
         if (v <= 0) return true;
         int lx = (int) Math.floor(x - l.inkMid + 0.5), ly = (int) Math.floor(top) - PAD;
         g.blit(net.minecraft.client.renderer.RenderPipelines.CROSSHAIR, l.id, lx, ly, 0f, 0f, l.w, l.h, l.w, l.h, l.w, l.h,
             net.minecraft.util.ARGB.color(255, v, v, v));
+        return true;
+    }
+
+    /** The N: its Jost image (white, alpha = coverage) tinted the switches' red over a soft dark drop. */
+    private static boolean redLabel(net.minecraft.client.gui.GuiGraphicsExtractor g, String text, double x, double top, double px, double a, double u) {
+        Label l = labelImage(text, (int) Math.round(px), true);
+        if (l == null) return false;
+        int al = (int) Math.round(255 * Mth.clamp(a, 0, 1));
+        if (al <= 0) return true;
+        int lx = (int) Math.floor(x - l.inkMid + 0.5), ly = (int) Math.floor(top) - PAD;
+        int d = Math.max(1, (int) Math.round(1.4 * u));
+        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, l.id, lx + d / 2, ly + d, 0f, 0f, l.w, l.h, l.w, l.h, l.w, l.h,
+            net.minecraft.util.ARGB.color((int) (al * 0.35), 0, 0, 0));
+        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, l.id, lx, ly, 0f, 0f, l.w, l.h, l.w, l.h, l.w, l.h,
+            net.minecraft.util.ARGB.color(al, 255, 64, 64));
         return true;
     }
 
@@ -132,8 +151,8 @@ public class Coordinates extends Module {
     private static java.awt.Font jost;
     private static boolean jostFailed;
 
-    private static Label labelImage(String text, int px) {
-        String key = text + "@" + px;
+    private static Label labelImage(String text, int px, boolean solid) {
+        String key = text + "@" + px + (solid ? "s" : "");
         if (LABELS.containsKey(key)) return LABELS.get(key);
         Label out = null;
         try {
@@ -172,10 +191,11 @@ public class Coordinates extends Module {
                     for (int x = 0; x < w; x++) {
                         int c = (img.getRGB(x, y) >>> 24) & 255;
                         if (c > 8) { ink0 = Math.min(ink0, x); ink1 = Math.max(ink1, x); }
-                        ni.setPixel(x, y, (c << 24) | (c << 16) | (c << 8) | c);   // (grey = coverage: the invert blend reads the colour)
+                        // (grey = coverage: the invert blend reads the colour; a SOLID one is white with alpha = coverage, to tint)
+                        ni.setPixel(x, y, solid ? (c << 24) | 0xFFFFFF : (c << 24) | (c << 16) | (c << 8) | c);
                     }
                 if (ink1 < 0) { ink0 = 0; ink1 = w - 1; }
-                var id = meteordevelopment.meteorclient.MeteorClient.identifier("hud/compass_" + text.toLowerCase(java.util.Locale.ROOT) + "_" + px);
+                var id = meteordevelopment.meteorclient.MeteorClient.identifier("hud/compass_" + text.toLowerCase(java.util.Locale.ROOT) + "_" + px + (solid ? "_s" : ""));
                 net.minecraft.client.Minecraft.getInstance().getTextureManager().register(id, new net.minecraft.client.renderer.texture.DynamicTexture(() -> "BitClient compass " + key, ni));
                 out = new Label(id, w, h, (ink0 + ink1 + 1) / 2.0);
             }

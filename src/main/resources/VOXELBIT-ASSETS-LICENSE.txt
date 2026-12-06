@@ -1,0 +1,97 @@
+VOXELBIT ASSETS IN BITCLIENT
+============================
+
+Copyright (c) 2026 voxelbit (voxelbit.net). All rights reserved.
+
+BitClient's CODE is a fork of Meteor Client and is licensed under the GNU
+General Public License v3.0 (see LICENSE). That license covers the code only.
+
+The ART ASSETS listed below are NOT part of the GPL-licensed program. They are
+separate works that are only packaged alongside it, and the GPL does not apply
+to them. They are licensed under the terms in this file only.
+
+
+1. WHAT IS COVERED
+------------------
+
+(a) voxelbit originals: made by voxelbit for the game voxelbit.
+
+    assets/bitclient/voxel/bee/                      the bee
+    assets/bitclient/models/block/voxelbit_red_flower.json
+    assets/bitclient/textures/block/plant_voxel/voxelbit_red_flower_*
+                                                     voxelbit's red flower
+    assets/bitclient/textures/item/stone_pick_palette.png
+    assets/bitclient/models/item/stone_pick.json    voxelbit's stone pickaxe
+    assets/bitclient/models/block/redstone_*torch_voxel*.json
+    assets/bitclient/textures/block/redstone_torch_voxel/
+                                                     voxelbit's torch and flame
+
+(b) voxelbit's voxel conversions of licensed 3D models. The voxel versions,
+    their colouring and their animation clips are voxelbit's work. The
+    underlying models are WildMesh 3D models, licensed to voxelbit, and remain
+    subject to WildMesh 3D's license.
+
+    assets/bitclient/voxel/horse/
+    assets/bitclient/voxel/pig/
+    assets/bitclient/voxel/chicken/
+    assets/bitclient/voxel/rooster/
+    assets/bitclient/voxel/chick/
+    assets/bitclient/voxel/redfox/
+    assets/bitclient/voxel/arcticfox/
+    assets/bitclient/voxel/cod_wm/
+    assets/bitclient/voxel/salmon_wm/
+
+(c) voxelbit's 10 cm voxel versions of Minecraft blocks and items: the
+    voxel geometry and any voxelbit-made textures in
+
+    assets/bitclient/models/block/*_voxel*.json
+    assets/bitclient/textures/block/*_voxel/
+    assets/bitclient/textures/block/rail_vox/
+    assets/bitclient/voxel_models.json
+
+    Where these models use or are coloured from Minecraft's own textures,
+    those textures and Minecraft's original designs remain the property of
+    Mojang AB / Microsoft. voxelbit claims only its own additions.
+
+
+2. WHAT YOU MAY DO
+------------------
+
+You may use the covered assets ONLY as part of an unmodified copy of BitClient
+that you obtained from voxelbit, for playing Minecraft with BitClient.
+
+
+3. WHAT YOU MAY NOT DO
+----------------------
+
+Without voxelbit's written permission you may not:
+
+  - extract, copy or reuse the covered assets outside BitClient, including in
+    other mods, clients, resource packs, games, engines or 3D/voxel libraries;
+  - redistribute, sell, sublicense or rent the covered assets, on their own
+    or as part of anything else;
+  - upload the covered assets to any marketplace, server, asset store or
+    sharing site, or present them as your own work;
+  - use the covered assets to train or fine-tune machine-learning models.
+
+Forks of BitClient's GPL code are welcome under the GPL. A fork must remove
+the covered assets or replace them with its own, unless voxelbit has given
+written permission to keep them.
+
+
+4. NO TRANSFER OF OWNERSHIP
+---------------------------
+
+Using the covered assets in Minecraft does not transfer ownership of them to
+anyone. All rights not expressly granted here are reserved by voxelbit.
+
+
+5. NO WARRANTY
+--------------
+
+The covered assets are provided "as is", without warranty of any kind.
+
+BitClient is not an official Minecraft product. It is not approved by or
+associated with Mojang or Microsoft.
+
+Questions or permission requests: voxelbit.net

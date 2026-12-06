@@ -123,7 +123,16 @@ public abstract class WView extends WVerticalList {
         if (!scrollOnlyWhenMouseOver || mouseOver) {
             double max = actualHeight - height;
 
-            targetScroll -= Math.round(theme.scale(amount * 40));
+            // BitClient: a module list scrolls ONE WHOLE PILL a notch, always landing on a pill (user 2026-12-04: "when I
+            // scroll on a module, have each scroll be a whole pill scroll"); every other list keeps Meteor's 40 units
+            double row = (!cells.isEmpty() && cells.get(0).widget() instanceof meteordevelopment.meteorclient.gui.themes.meteor.widgets.WMeteorModule)
+                ? cells.get(0).widget().height + spacing() : 0;
+            if (row > 0) {
+                double notches = Math.signum(amount) * Math.max(1, Math.round(Math.abs(amount)));
+                targetScroll = Math.round(targetScroll / row) * row - notches * row;
+            } else {
+                targetScroll -= Math.round(theme.scale(amount * 40));
+            }
             targetScroll = Mth.clamp(targetScroll, 0, max);
 
             // Only consume the event if the view actually scrolled, otherwise propagate to parent.

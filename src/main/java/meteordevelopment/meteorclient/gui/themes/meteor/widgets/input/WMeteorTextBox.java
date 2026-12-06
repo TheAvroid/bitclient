@@ -6,6 +6,7 @@
 package meteordevelopment.meteorclient.gui.themes.meteor.widgets.input;
 
 import meteordevelopment.meteorclient.gui.renderer.GuiRenderer;
+import meteordevelopment.meteorclient.gui.renderer.VoxelbitGlass;
 import meteordevelopment.meteorclient.gui.themes.meteor.MeteorGuiTheme;
 import meteordevelopment.meteorclient.gui.themes.meteor.MeteorWidget;
 import meteordevelopment.meteorclient.gui.themes.meteor.widgets.WMeteorLabel;
@@ -89,6 +90,12 @@ public class WMeteorTextBox extends WTextBox implements MeteorWidget {
         }
     }
 
+    /** BitClient: text starts where the pill's round end does -- half the box's height in from each side. */
+    @Override
+    protected double padX() {
+        return Math.max(pad(), (pad() * 2 + theme.textHeight()) / 2);
+    }
+
     @Override
     protected void onCursorChanged() {
         cursorVisible = true;
@@ -105,25 +112,30 @@ public class WMeteorTextBox extends WTextBox implements MeteorWidget {
             cursorTimer += delta * 1.75;
         }
 
-        renderBackground(renderer, this, false, false);
-
         MeteorGuiTheme theme = theme();
+
+        // BitClient: a full PILL -- round ends (radius = half the height), same glass + shadow as the other pills.
+        double r = height / 2;
+        VoxelbitGlass.shadow(renderer, x, y, width, height, r, 6, theme.scale(1), 26);
+        VoxelbitGlass.glass(renderer, x, y, width, height, r, theme.backgroundColor.get(), 0.6, height * 0.6);
+
         double pad = pad();
+        double padX = padX();
         double overflowWidth = getOverflowWidthForRender();
 
-        renderer.scissorStart(x + pad, y + pad, width - pad * 2, height - pad * 2);
+        renderer.scissorStart(x + padX, y + pad, width - padX * 2, height - pad * 2);
 
         // Text content
         if (!text.isEmpty()) {
-            this.renderer.render(renderer, x + pad - overflowWidth, y + pad, text, theme.textColor.get());
+            this.renderer.render(renderer, x + padX - overflowWidth, y + pad, text, theme.textColor.get());
         } else if (placeholder != null) {
-            this.renderer.render(renderer, x + pad - overflowWidth, y + pad, placeholder, theme.placeholderColor.get());
+            this.renderer.render(renderer, x + padX - overflowWidth, y + pad, placeholder, theme.placeholderColor.get());
         }
 
         // Text highlighting
         if (focused && (cursor != selectionStart || cursor != selectionEnd)) {
-            double selStart = x + pad + getTextWidth(selectionStart) - overflowWidth;
-            double selEnd = x + pad + getTextWidth(selectionEnd) - overflowWidth;
+            double selStart = x + padX + getTextWidth(selectionStart) - overflowWidth;
+            double selEnd = x + padX + getTextWidth(selectionEnd) - overflowWidth;
 
             renderer.quad(selStart, y + pad, selEnd - selStart, theme.textHeight(), theme.textHighlightColor.get());
         }
@@ -134,7 +146,7 @@ public class WMeteorTextBox extends WTextBox implements MeteorWidget {
 
         if ((focused && cursorVisible) || animProgress > 0) {
             renderer.setAlpha(animProgress);
-            renderer.quad(x + pad + getTextWidth(cursor) - overflowWidth, y + pad, theme.scale(1), theme.textHeight(), theme.textColor.get());
+            renderer.quad(x + padX + getTextWidth(cursor) - overflowWidth, y + pad, theme.scale(1), theme.textHeight(), theme.textColor.get());
             renderer.setAlpha(1);
         }
 

@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cross",
+ "textures": {
+  "cross": "bitclient:block/plant_voxel/sweet_berry_bush_stage2_far",
+  "particle": "minecraft:block/sweet_berry_bush_stage2"
+ }
+}

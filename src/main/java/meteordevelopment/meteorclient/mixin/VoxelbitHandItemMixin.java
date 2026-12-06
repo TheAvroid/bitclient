@@ -52,6 +52,7 @@ public abstract class VoxelbitHandItemMixin {
             VoxelbitSwing.apply(poseStack, left ? -1 : 1, 0.56f);
         }
         if (itemStack.is(Items.STONE_PICKAXE)) VoxelHeldPose.apply(poseStack, left);
+        meteordevelopment.meteorclient.voxel.ShieldRaise.apply(poseStack, hand, itemStack, left);   // (a shield eases up and down)
         original.call(state, poseStack, collector, light, overlay, outline);
         poseStack.popPose();
     }

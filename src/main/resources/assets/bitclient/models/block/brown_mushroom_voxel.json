@@ -1,0 +1,313 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "brown_mushroom_m_east5": "bitclient:block/plant_voxel/brown_mushroom_m_east5",
+  "brown_mushroom_m_east6": "bitclient:block/plant_voxel/brown_mushroom_m_east6",
+  "brown_mushroom_m_east7": "bitclient:block/plant_voxel/brown_mushroom_m_east7",
+  "brown_mushroom_m_west2": "bitclient:block/plant_voxel/brown_mushroom_m_west2",
+  "brown_mushroom_m_west3": "bitclient:block/plant_voxel/brown_mushroom_m_west3",
+  "brown_mushroom_m_west4": "bitclient:block/plant_voxel/brown_mushroom_m_west4",
+  "brown_mushroom_m_up3": "bitclient:block/plant_voxel/brown_mushroom_m_up3",
+  "brown_mushroom_m_up4": "bitclient:block/plant_voxel/brown_mushroom_m_up4",
+  "brown_mushroom_m_down0": "bitclient:block/plant_voxel/brown_mushroom_m_down0",
+  "brown_mushroom_m_down2": "bitclient:block/plant_voxel/brown_mushroom_m_down2",
+  "brown_mushroom_m_south5": "bitclient:block/plant_voxel/brown_mushroom_m_south5",
+  "brown_mushroom_m_south6": "bitclient:block/plant_voxel/brown_mushroom_m_south6",
+  "brown_mushroom_m_south7": "bitclient:block/plant_voxel/brown_mushroom_m_south7",
+  "brown_mushroom_m_north2": "bitclient:block/plant_voxel/brown_mushroom_m_north2",
+  "brown_mushroom_m_north3": "bitclient:block/plant_voxel/brown_mushroom_m_north3",
+  "brown_mushroom_m_north4": "bitclient:block/plant_voxel/brown_mushroom_m_north4",
+  "particle": "minecraft:block/brown_mushroom"
+ },
+ "elements": [
+  {
+   "from": [
+    8.0,
+    0.0,
+    6.4
+   ],
+   "to": [
+    8.0,
+    3.2,
+    8.0
+   ],
+   "faces": {
+    "east": {
+     "texture": "#brown_mushroom_m_east5",
+     "cullface": "east"
+    }
+   }
+  },
+  {
+   "from": [
+    9.6,
+    3.2,
+    3.2
+   ],
+   "to": [
+    9.6,
+    6.4,
+    11.2
+   ],
+   "faces": {
+    "east": {
+     "texture": "#brown_mushroom_m_east6",
+     "cullface": "east"
+    }
+   }
+  },
+  {
+   "from": [
+    11.2,
+    3.2,
+    4.8
+   ],
+   "to": [
+    11.2,
+    4.8,
+    9.6
+   ],
+   "faces": {
+    "east": {
+     "texture": "#brown_mushroom_m_east7",
+     "cullface": "east"
+    }
+   }
+  },
+  {
+   "from": [
+    3.2,
+    3.2,
+    4.8
+   ],
+   "to": [
+    3.2,
+    4.8,
+    9.6
+   ],
+   "faces": {
+    "west": {
+     "texture": "#brown_mushroom_m_west2",
+     "cullface": "west"
+    }
+   }
+  },
+  {
+   "from": [
+    4.8,
+    3.2,
+    3.2
+   ],
+   "to": [
+    4.8,
+    6.4,
+    11.2
+   ],
+   "faces": {
+    "west": {
+     "texture": "#brown_mushroom_m_west3",
+     "cullface": "west"
+    }
+   }
+  },
+  {
+   "from": [
+    6.4,
+    0.0,
+    6.4
+   ],
+   "to": [
+    6.4,
+    3.2,
+    8.0
+   ],
+   "faces": {
+    "west": {
+     "texture": "#brown_mushroom_m_west4",
+     "cullface": "west"
+    }
+   }
+  },
+  {
+   "from": [
+    3.2,
+    4.8,
+    3.2
+   ],
+   "to": [
+    11.2,
+    4.8,
+    11.2
+   ],
+   "faces": {
+    "up": {
+     "texture": "#brown_mushroom_m_up3",
+     "cullface": "up"
+    }
+   }
+  },
+  {
+   "from": [
+    4.8,
+    6.4,
+    4.8
+   ],
+   "to": [
+    9.6,
+    6.4,
+    9.6
+   ],
+   "faces": {
+    "up": {
+     "texture": "#brown_mushroom_m_up4",
+     "cullface": "up"
+    }
+   }
+  },
+  {
+   "from": [
+    6.4,
+    0.0,
+    6.4
+   ],
+   "to": [
+    8.0,
+    0.0,
+    8.0
+   ],
+   "faces": {
+    "down": {
+     "texture": "#brown_mushroom_m_down0",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    3.2,
+    3.2,
+    3.2
+   ],
+   "to": [
+    11.2,
+    3.2,
+    11.2
+   ],
+   "faces": {
+    "down": {
+     "texture": "#brown_mushroom_m_down2",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    6.4,
+    0.0,
+    8.0
+   ],
+   "to": [
+    8.0,
+    3.2,
+    8.0
+   ],
+   "faces": {
+    "south": {
+     "texture": "#brown_mushroom_m_south5",
+     "cullface": "south"
+    }
+   }
+  },
+  {
+   "from": [
+    3.2,
+    3.2,
+    9.6
+   ],
+   "to": [
+    11.2,
+    6.4,
+    9.6
+   ],
+   "faces": {
+    "south": {
+     "texture": "#brown_mushroom_m_south6",
+     "cullface": "south"
+    }
+   }
+  },
+  {
+   "from": [
+    4.8,
+    3.2,
+    11.2
+   ],
+   "to": [
+    9.6,
+    4.8,
+    11.2
+   ],
+   "faces": {
+    "south": {
+     "texture": "#brown_mushroom_m_south7",
+     "cullface": "south"
+    }
+   }
+  },
+  {
+   "from": [
+    4.8,
+    3.2,
+    3.2
+   ],
+   "to": [
+    9.6,
+    4.8,
+    3.2
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brown_mushroom_m_north2",
+     "cullface": "north"
+    }
+   }
+  },
+  {
+   "from": [
+    3.2,
+    3.2,
+    4.8
+   ],
+   "to": [
+    11.2,
+    6.4,
+    4.8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brown_mushroom_m_north3",
+     "cullface": "north"
+    }
+   }
+  },
+  {
+   "from": [
+    6.4,
+    0.0,
+    6.4
+   ],
+   "to": [
+    8.0,
+    3.2,
+    6.4
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brown_mushroom_m_north4",
+     "cullface": "north"
+    }
+   }
+  }
+ ]
+}

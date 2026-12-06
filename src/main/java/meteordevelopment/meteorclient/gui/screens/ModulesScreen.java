@@ -49,12 +49,8 @@ public class ModulesScreen extends TabScreen {
     public void initWidgets() {
         controller = add(new WCategoryController()).widget();
 
-        // Help
-        if (theme.modulesHelpText()) {
-            WVerticalList help = add(theme.verticalList()).pad(4).bottom().widget();
-            help.add(theme.label("Left click - Toggle module"));
-            help.add(theme.label("Right click - Open module settings"));
-        }
+        // (BitClient: no "Left click - Toggle module / Right click - Open module settings" help lines -- user 2026-12-04:
+        //  "remove this text on the modules page")
     }
 
     @Override
@@ -75,6 +71,7 @@ public class ModulesScreen extends TabScreen {
             w.beforeHeaderInit = wContainer -> wContainer.add(theme.item(category.icon.get())).pad(2);
         }
 
+        if (w instanceof meteordevelopment.meteorclient.gui.themes.meteor.widgets.WMeteorWindow mw) mw.pillsOnly = true;   // (no card: each module is its own pill, LED round it -- user 2026-12-04)
         c.add(w);
         w.view.scrollOnlyWhenMouseOver = true;
         w.view.hasScrollBar = false;
@@ -99,6 +96,7 @@ public class ModulesScreen extends TabScreen {
             w.beforeHeaderInit = wContainer -> wContainer.add(theme.item(DisplayItemUtils.toStack(Items.REDSTONE_TORCH))).pad(2);
         }
 
+        if (w instanceof meteordevelopment.meteorclient.gui.themes.meteor.widgets.WMeteorWindow mw) mw.pillsOnly = true;   // (no card: each module is its own pill, LED round it -- user 2026-12-04)
         c.add(w);
         w.view.scrollOnlyWhenMouseOver = true;
         w.view.hasScrollBar = false;
@@ -117,21 +115,46 @@ public class ModulesScreen extends TabScreen {
         return key.toString();
     }
 
+    /** BitClient: the Active list's order -- the order modules were turned on in (first fill: A..Z). Kept across menu
+     *  opens. (Read through activeOrder(): made on first use -- safe for a live swap, which never runs a new static's
+     *  initializer.) */
+    private static List<Module> activeOrder;
+
+    private static List<Module> activeOrder() {
+        if (activeOrder == null) activeOrder = new ArrayList<>();
+        return activeOrder;
+    }
+
+    /**
+     * BitClient: the Active list kept IN PLACE (user 2026-12-04: "when selecting a module, the active panels
+     * glitch/dissapear. fix this, make the newly selected module appear at the bottom of active"): it used to be cleared
+     * and rebuilt A..Z on every change -- every row new and unsized for a frame. Now a module turned off loses its row,
+     * one turned on is ADDED AT THE BOTTOM, and the rest stay as they are.
+     */
     protected void fillActive(WWindow w) {
-        w.clear();
+        List<Module> order = activeOrder();
+        order.removeIf(m -> !m.isActive());
+        List<Module> fresh = new ArrayList<>();
+        for (Module module : Modules.get().getAll()) if (module.isActive() && !order.contains(module)) fresh.add(module);
+        if (order.isEmpty()) fresh.sort((o1, o2) -> String.CASE_INSENSITIVE_ORDER.compare(o1.title, o2.title));
+        order.addAll(fresh);
 
-        List<Module> modules = new ArrayList<>();
-        for (Module module : Modules.get().getAll()) {
-            if (module.isActive()) modules.add(module);
+        // rows already there, in order; anything else (a module now off, the "Nothing on" line) goes
+        List<Module> shown = new ArrayList<>();
+        List<Cell<?>> drop = new ArrayList<>();
+        for (Cell<?> cell : w.view.cells) {
+            if (cell.widget() instanceof meteordevelopment.meteorclient.gui.themes.meteor.widgets.WMeteorModule m && order.contains(m.module())) shown.add(m.module());
+            else drop.add(cell);
         }
-        modules.sort((o1, o2) -> String.CASE_INSENSITIVE_ORDER.compare(o1.title, o2.title));
+        for (Cell<?> cell : drop) w.view.remove(cell);
 
-        for (Module module : modules) {
+        for (Module module : order) {
+            if (shown.contains(module)) continue;
             var row = w.add(theme.module(module)).expandX().widget();
-            // Every row here is on -- drawn like the other panels' rows, not lit with the LED fill.
+            // Every row here is on -- drawn like the other panels' rows, not lit.
             if (row instanceof meteordevelopment.meteorclient.gui.themes.meteor.widgets.WMeteorModule m) m.plain = true;
         }
-        if (modules.isEmpty()) w.add(theme.label("Nothing on")).expandX().center().pad(6);
+        if (order.isEmpty()) w.add(theme.label("Nothing on")).expandX().center().pad(6);
     }
 
     // Search
@@ -173,6 +196,10 @@ public class ModulesScreen extends TabScreen {
     protected WWindow createSearch(WContainer c) {
         WWindow w = theme.window("Search");
         w.id = "search";
+        // BitClient: lined up with the module pills (user 2026-12-04: "the search bar isnt aligned with the other pills"):
+        // no side padding and no header gap, as the category windows; the bar sits where a first pill would (below)
+        w.padding = 0;
+        w.spacing = 0;
         searchWindow = w;
 
         if (theme.categoryIcons()) {
@@ -186,9 +213,11 @@ public class ModulesScreen extends TabScreen {
 
         WVerticalList l = theme.verticalList();
 
-        WTextBox text = w.add(theme.textBox("")).minWidth(140).expandX().widget();
+        WTextBox text = w.add(theme.textBox("")).minWidth(140).expandX().padTop(2).widget();   // (2 = half the pills' gap)
         text.setFocused(true);
         searchTextBox = text;
+        // BitClient: no card round the bar itself -- only under it, when there are results.
+        if (w instanceof meteordevelopment.meteorclient.gui.themes.meteor.widgets.WMeteorWindow mw) mw.cardBelow = text;
         text.action = () -> {
             l.clear();
             createSearchW(l, text.get());
@@ -236,6 +265,7 @@ public class ModulesScreen extends TabScreen {
             w.beforeHeaderInit = wContainer -> wContainer.add(theme.item(DisplayItemUtils.toStack(Items.NETHER_STAR))).pad(2);
         }
 
+        if (w instanceof meteordevelopment.meteorclient.gui.themes.meteor.widgets.WMeteorWindow mw) mw.pillsOnly = true;   // (no card: each module is its own pill, LED round it -- user 2026-12-04)
         Cell<WWindow> cell = c.add(w);
         w.view.scrollOnlyWhenMouseOver = true;
         w.view.hasScrollBar = false;
@@ -321,10 +351,14 @@ public class ModulesScreen extends TabScreen {
 
             windows.add(createSearch(this));
 
-            // BitClient, once: forget dragged window places so every window starts in the default layout -- one row,
-            // flush along the top (a marker file keeps later drags).
-            java.io.File reset = new java.io.File(meteordevelopment.meteorclient.MeteorClient.FOLDER, ".bitclient-windows-reset-1");
+            // BitClient, once: forget dragged window places so every window starts in the default layout -- centred on
+            // the screen (a marker file keeps later drags). -3 since 2026-12-04 (user: "center my modules on my screen"),
+            // Favorites too -- it is made after this, in refresh(), so the loop below never saw it.
+            java.io.File reset = new java.io.File(meteordevelopment.meteorclient.MeteorClient.FOLDER, ".bitclient-windows-reset-3");
             if (!reset.exists()) {
+                meteordevelopment.meteorclient.gui.utils.WindowConfig fav = theme.getWindowConfig("favorites");
+                fav.x = -1;
+                fav.y = -1;
                 for (WWindow w : windows) {
                     if (w.id == null) continue;
                     meteordevelopment.meteorclient.gui.utils.WindowConfig config = theme.getWindowConfig(w.id);
@@ -393,7 +427,6 @@ public class ModulesScreen extends TabScreen {
             // block. Windows the player dragged keep their saved place (WWindow reads its WindowConfig).
             double windowWidth = getWindowWidth();
             double windowHeight = getWindowHeight();
-            double y = this.y;
             int start = 0;
 
             // BitClient: every window as wide as the widest (their insides lay out after this, at the new width).
@@ -404,6 +437,10 @@ public class ModulesScreen extends TabScreen {
                 widest = Math.max(widest, cell.widget().width);
             }
             for (Cell<?> cell : cells) cell.widget().width = widest;
+
+            // (BitClient: the block was centred up and down too on 2026-12-04, then moved back to the top on request --
+            //  "move it back upwards")
+            double y = this.y;
 
             while (start < cells.size()) {
                 // Take as many windows as fit across the screen.

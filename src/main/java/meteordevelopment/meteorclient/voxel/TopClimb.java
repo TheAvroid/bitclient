@@ -60,6 +60,7 @@ public final class TopClimb {
         if (mc.player == null || mc.level == null) return;
         MeatFinder.stop(null);
         CraftBot.stop(null);
+        DigDown.stop(null);
         try {
             BaritoneAPI.getProvider().getPrimaryBaritone().getPathingBehavior().cancelEverything();
         } catch (Throwable ignored) {
@@ -92,7 +93,9 @@ public final class TopClimb {
             release();
             return;
         }
-        if (mc.gui.screen() != null) {   // (a menu open: hands off until it closes)
+        // (an inventory or chest open: hands off until it closes. ESC, chat and settings keep it climbing -- user
+        // 2026-12-05: "when press esc, the bot stops gooing upwards with /top": on a server ESC pauses nothing)
+        if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) {
             release();
             return;
         }
@@ -135,7 +138,11 @@ public final class TopClimb {
             }
             bestTool(s);
             look(Vec3.atCenterOf(p).subtract(0, 0.5, 0));
-            mc.options.keyAttack.setDown(true);   // (the game digs whatever the crosshair is on, as a held click does)
+            // the block itself is dug (its underside), not whatever the crosshair is on -- so FREECAM works during /top
+            // (user 2026-12-04: "when im doing /top, it wont let me go in free cam": the held attack key dug where the
+            // free camera looked, and the climb stalled)
+            // (Meteor's breakBlock: keeps the game from calling the dig off each tick because the attack key isn't held)
+            meteordevelopment.meteorclient.utils.world.BlockUtils.breakBlock(p.immutable(), true);
             if (++digTicks > 600) stop("Stopped -- couldn't dig through.");
             return;
         }
@@ -232,7 +239,7 @@ public final class TopClimb {
         return out;
     }
 
-    private static FindItemResult blocks() {
+    static FindItemResult blocks() {
         List<Item> extra = new ArrayList<>();
         try {
             extra = BaritoneAPI.getSettings().acceptableThrowawayItems.value;

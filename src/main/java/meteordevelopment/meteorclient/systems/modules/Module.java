@@ -120,7 +120,8 @@ public abstract class Module implements ISerializable<Module>, Comparable<Module
     public void sendToggledMsg() {
         if (Config.get().chatFeedback.get() && chatFeedback) {
             ChatUtils.forceNextPrefixClass(getClass());
-            ChatUtils.sendMsg(this.hashCode(), ChatFormatting.GRAY, "Toggled (highlight)%s(default) %s(default).", title, isActive() ? ChatFormatting.GREEN + "on" : ChatFormatting.RED + "off");
+            // BitClient: all lower case (user 2026-12-04).
+            ChatUtils.sendMsg(this.hashCode(), ChatFormatting.GRAY, "toggled (highlight)%s(default) %s(default).", title.toLowerCase(java.util.Locale.ROOT), isActive() ? ChatFormatting.GREEN + "on" : ChatFormatting.RED + "off");
         }
     }
 

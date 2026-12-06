@@ -57,9 +57,10 @@ public abstract class WWindow extends WVerticalList {
         header.theme = theme;
         super.add(header).expandWidgetX().widget();
 
-        // BitClient: windows without padding (the module panels) still get room above the first row and below the last,
-        // so the top pill doesn't crowd the title pill.
-        view = super.add(theme.view()).expandX().pad(padding).padVertical(Math.max(padding, 6)).widget();
+        // BitClient: windows without padding (the module panels) get room below the last row. Not above the first: the
+        // title pill sits the pills' own gap above the first pill (user 2026-12-05: "have the title pills have the same
+        // space between it as the rest of the pills") -- see WMeteorWindow.WMeteorHeader.
+        view = super.add(theme.view()).expandX().pad(padding).padBottom(Math.max(padding, 6)).widget();
 
         // BitClient: windows are always open (no collapse -- a click on the title only drags it).
         expanded = true;
@@ -90,24 +91,16 @@ public abstract class WWindow extends WVerticalList {
 
     @Override
     protected void onCalculateWidgetPositions() {
+        // BitClient: the module panels (the only windows with an id) are LOCKED to the layout -- always in their row,
+        // lined up (user 2026-12-04: "the panels became unaligned ... prevent this from happening"): a dragged place is
+        // forgotten and they can't be dragged any more.
         if (id != null) {
             WindowConfig config = theme.getWindowConfig(id);
-
-            if (config.x != -1) {
-                x = config.x;
-
-                if (x + width > getWindowWidth()) {
-                    x = getWindowWidth() - width;
-                }
-            }
-
-            if (config.y != -1) {
-                y = config.y;
-
-                if (y + height > getWindowHeight()) {
-                    y = getWindowHeight() - height;
-                }
-            }
+            config.x = -1;
+            config.y = -1;
+            moved = false;
+            snapping = false;
+            dragging = false;
         }
 
         super.onCalculateWidgetPositions();
@@ -291,7 +284,7 @@ public abstract class WWindow extends WVerticalList {
         @Override
         public boolean onMouseClicked(MouseButtonEvent click, boolean doubled) {
             if (mouseOver && !doubled) {
-                if (click.button() != MOUSE_BUTTON_RIGHT) { // (BitClient: right click no longer folds it)
+                if (click.button() != MOUSE_BUTTON_RIGHT && id == null) { // (BitClient: right click no longer folds it; module panels are locked)
                     dragging = true;
                     dragged = false;
                     dragRawX = WWindow.this.x;

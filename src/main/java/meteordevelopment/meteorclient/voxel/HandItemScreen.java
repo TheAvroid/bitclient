@@ -62,6 +62,8 @@ public class HandItemScreen extends WidgetScreen {
             VoxelHeldPose.save();
         };
         reset.action = () -> { VoxelHeldPose.reset(); VoxelHeldPose.save(); refill(); };
+
+        TimeWeather.addTo(theme, window);   // TIME & WEATHER under it (user 2026-12-05: "put it on the l key with hand item")
     }
 
     private void refill() {
